@@ -1,0 +1,271 @@
+# Talk to Doc - Git Attributes Configuration
+# This file defines attributes for path patterns to ensure consistent behavior across platforms
+
+# ============================================================================
+# Auto detect text files and perform LF normalization
+# ============================================================================
+* text=auto eol=lf
+
+# ============================================================================
+# Source Code - Text Files
+# ============================================================================
+# Python
+*.py text eol=lf diff=python
+*.pyi text eol=lf diff=python
+*.pyx text eol=lf
+*.pxd text eol=lf
+*.py3 text eol=lf diff=python
+
+# JavaScript/TypeScript
+*.js text eol=lf diff=js
+*.jsx text eol=lf diff=js
+*.ts text eol=lf diff=ts
+*.tsx text eol=lf diff=ts
+*.mjs text eol=lf
+*.cjs text eol=lf
+
+# Web Files
+*.html text eol=lf diff=html
+*.htm text eol=lf diff=html
+*.css text eol=lf diff=css
+*.scss text eol=lf diff=css
+*.sass text eol=lf
+*.less text eol=lf
+
+# JSON/YAML/TOML
+*.json text eol=lf
+*.json5 text eol=lf
+*.jsonc text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+
+# Configuration Files
+*.ini text eol=lf
+*.cfg text eol=lf
+*.conf text eol=lf
+*.config text eol=lf
+*.editorconfig text eol=lf
+.env* text eol=lf
+*.properties text eol=lf
+
+# Shell Scripts
+*.sh text eol=lf diff=bash
+*.bash text eol=lf diff=bash
+*.zsh text eol=lf
+*.fish text eol=lf
+
+# Docker
+Dockerfile* text eol=lf
+*.dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+.dockerignore text eol=lf
+
+# Git
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.gitmodules text eol=lf
+.gitkeep text eol=lf
+
+# CI/CD
+.gitlab-ci.yml text eol=lf
+.travis.yml text eol=lf
+appveyor.yml text eol=lf
+*.jenkinsfile text eol=lf
+Jenkinsfile text eol=lf
+
+# ============================================================================
+# Documentation
+# ============================================================================
+*.md text eol=lf diff=markdown
+*.markdown text eol=lf diff=markdown
+*.mdown text eol=lf
+*.mdx text eol=lf
+*.rst text eol=lf
+*.txt text eol=lf
+AUTHORS text eol=lf
+CHANGELOG text eol=lf
+CHANGES text eol=lf
+CONTRIBUTING text eol=lf
+COPYING text eol=lf
+COPYRIGHT text eol=lf
+INSTALL text eol=lf
+LICENSE text eol=lf
+NEWS text eol=lf
+README text eol=lf
+TODO text eol=lf
+
+# ============================================================================
+# Templates
+# ============================================================================
+*.tmpl text eol=lf
+*.template text eol=lf
+*.jinja text eol=lf
+*.jinja2 text eol=lf
+*.ejs text eol=lf
+*.hbs text eol=lf
+*.handlebars text eol=lf
+
+# ============================================================================
+# Data Files
+# ============================================================================
+*.xml text eol=lf
+*.csv text eol=lf
+*.tsv text eol=lf
+*.sql text eol=lf
+
+# ============================================================================
+# Binary Files (no LF conversion)
+# ============================================================================
+# Images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.webp binary
+*.bmp binary
+*.tiff binary
+*.tif binary
+
+# Audio (mark as binary even though ignored)
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.flac binary
+*.ogg binary
+*.webm binary
+*.aac binary
+*.wma binary
+
+# Video
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.wmv binary
+*.flv binary
+*.mkv binary
+
+# Documents
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.ppt binary
+*.pptx binary
+*.odt binary
+*.ods binary
+
+# Fonts
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.eot binary
+
+# Archives
+*.zip binary
+*.tar binary
+*.gz binary
+*.bz2 binary
+*.7z binary
+*.rar binary
+
+# Python compiled
+*.pyc binary
+*.pyo binary
+*.pyd binary
+
+# Python packages
+*.egg binary
+*.whl binary
+
+# AI/ML Models (binary, usually large)
+*.pt binary
+*.pth binary
+*.h5 binary
+*.pkl binary
+*.pickle binary
+*.pb binary
+*.onnx binary
+*.tflite binary
+
+# Database
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+
+# ============================================================================
+# Diff Settings for Specific Files
+# ============================================================================
+# Package files - treat as binary for better diff
+package-lock.json binary
+yarn.lock binary
+poetry.lock binary
+Pipfile.lock binary
+requirements.txt text eol=lf diff
+
+# ============================================================================
+# Export Ignore (files not included in git archive)
+# ============================================================================
+.gitattributes export-ignore
+.gitignore export-ignore
+.github export-ignore
+.vscode export-ignore
+.idea export-ignore
+tests export-ignore
+test export-ignore
+*.test.* export-ignore
+*.spec.* export-ignore
+
+# ============================================================================
+# Linguist Overrides (GitHub language detection)
+# ============================================================================
+# Vendor dependencies
+node_modules/** linguist-vendored
+web/frontend/dist/** linguist-generated
+*.min.js linguist-generated
+*.min.css linguist-generated
+
+# Documentation
+*.md linguist-documentation
+docs/** linguist-documentation
+
+# Examples
+examples/** linguist-documentation
+
+# ============================================================================
+# Merge Strategies
+# ============================================================================
+# Never merge these files, always use ours
+.env merge=ours
+.env.* merge=ours
+
+# ============================================================================
+# Line Ending Normalization for Windows-specific files
+# ============================================================================
+# Windows batch files should use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# ============================================================================
+# Special Cases
+# ============================================================================
+# Makefiles must use tabs
+Makefile text eol=lf
+*.mk text eol=lf
+
+# SVG as text (for better diffs) but could be binary
+*.svg text eol=lf
+
+# Jupyter notebooks as text
+*.ipynb text eol=lf
+
+# Lock files as binary (better performance, no merge conflicts)
+package-lock.json -diff
+yarn.lock -diff
+poetry.lock -diff
+Pipfile.lock -diff

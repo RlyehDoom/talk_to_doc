@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # Production MCP Server
+  mcp-server:
+    container_name: talk-to-doc-mcp
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: talk-to-doc:latest
+    restart: unless-stopped
+    environment:
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - LOG_LEVEL=INFO
+      - MAX_AUDIO_SIZE_MB=100
+      - ENABLE_GPU=false
+    volumes:
+      # Mount data directory for persistence
+      - ./data:/app/data
+      # Mount logs directory
+      - ./logs:/app/logs
+      # Mount cache directory for Whisper models
+      - whisper-cache:/app/cache
+      # Optional: mount custom templates
+      - ./templates:/app/templates
+    stdin_open: true
+    tty: true
+    networks:
+      - mcp-network
+
+  # Development server with hot reload
+  mcp-dev:
+    container_name: talk-to-doc-dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: talk-to-doc:dev
+    restart: unless-stopped
+    environment:
+      - WHISPER_MODEL=tiny
+      - WHISPER_DEVICE=cpu
+      - LOG_LEVEL=DEBUG
+      - MAX_AUDIO_SIZE_MB=50
+      - ENABLE_GPU=false
+      - PYTHONPATH=/app
+    volumes:
+      # Mount source code for development
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - whisper-cache:/app/cache
+    stdin_open: true
+    tty: true
+    networks:
+      - mcp-network
+    profiles:
+      - dev
+
+  # Test runner
+  test-runner:
+    container_name: talk-to-doc-test
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: talk-to-doc:dev
+    environment:
+      - WHISPER_MODEL=tiny
+      - WHISPER_DEVICE=cpu
+      - PYTHONPATH=/app
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./coverage:/app/coverage
+    command: pytest tests/ -v --cov=src --cov-report=html:/app/coverage --cov-report=term
+    networks:
+      - mcp-network
+    profiles:
+      - test
+
+networks:
+  mcp-network:
+    driver: bridge
+    name: talk-to-doc-network
+
+volumes:
+  whisper-cache:
+    name: talk-to-doc-whisper-cache

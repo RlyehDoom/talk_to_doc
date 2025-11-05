@@ -1,0 +1,175 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # Production Web Application (API + Frontend)
+  # ============================================================================
+  web-app:
+    container_name: talk-to-doc-web
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: production
+    image: talk-to-doc-web:latest
+    restart: unless-stopped
+    environment:
+      # Whisper Configuration
+      - WHISPER_MODEL_SIZE=base
+      - WHISPER_DEVICE=cpu
+      - WHISPER_LANGUAGE=es
+      - ENABLE_GPU=false
+
+      # API Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8080
+      - API_ENABLE_DOCS=true
+
+      # File Upload
+      - API_UPLOAD_DIR=/app/data/uploads
+      - API_MAX_UPLOAD_SIZE_MB=100
+
+      # CORS
+      - API_CORS_ORIGINS=http://localhost:3000,http://localhost:8080
+
+      # Logging
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+    ports:
+      - "8080:8080"
+    volumes:
+      # Mount data directory for persistence
+      - ./data:/app/data
+      # Mount logs directory
+      - ./logs:/app/logs
+      # Mount cache directory for Whisper models
+      - whisper-cache:/app/cache
+      # Optional: mount custom templates
+      - ./templates:/app/templates
+    networks:
+      - talk-to-doc-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ============================================================================
+  # Production MCP Server (Original, no web interface)
+  # ============================================================================
+  mcp-server:
+    container_name: talk-to-doc-mcp
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: talk-to-doc:latest
+    restart: unless-stopped
+    environment:
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - LOG_LEVEL=INFO
+      - MAX_AUDIO_SIZE_MB=100
+      - ENABLE_GPU=false
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - whisper-cache:/app/cache
+      - ./templates:/app/templates
+    stdin_open: true
+    tty: true
+    networks:
+      - talk-to-doc-network
+    profiles:
+      - mcp-only
+
+  # ============================================================================
+  # Development Web Application (with hot reload)
+  # ============================================================================
+  web-dev:
+    container_name: talk-to-doc-web-dev
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: development
+    image: talk-to-doc-web:dev
+    restart: unless-stopped
+    environment:
+      # Whisper Configuration
+      - WHISPER_MODEL_SIZE=tiny  # Faster for development
+      - WHISPER_DEVICE=cpu
+      - WHISPER_LANGUAGE=es
+      - ENABLE_GPU=false
+
+      # API Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8080
+      - API_ENABLE_DOCS=true
+
+      # File Upload
+      - API_UPLOAD_DIR=/app/data/uploads
+      - API_MAX_UPLOAD_SIZE_MB=50
+
+      # CORS (allow dev ports)
+      - API_CORS_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost:8080
+
+      # Logging
+      - LOG_LEVEL=DEBUG
+      - LOG_FORMAT=console
+
+      # Development
+      - PYTHONPATH=/app
+    ports:
+      - "8080:8080"
+      - "3000:3000"  # Vite dev server
+    volumes:
+      # Mount source code for hot reload
+      - ./src:/app/src
+      - ./web/api:/app/web/api
+      - ./web/frontend/src:/app/web/frontend/src
+      - ./tests:/app/tests
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - whisper-cache:/app/cache
+      # Node modules
+      - web-frontend-node-modules:/app/web/frontend/node_modules
+    networks:
+      - talk-to-doc-network
+    profiles:
+      - dev
+
+  # ============================================================================
+  # Test Runner
+  # ============================================================================
+  test-runner:
+    container_name: talk-to-doc-test
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      target: development
+    image: talk-to-doc-web:dev
+    environment:
+      - WHISPER_MODEL_SIZE=tiny
+      - WHISPER_DEVICE=cpu
+      - PYTHONPATH=/app
+    volumes:
+      - ./src:/app/src
+      - ./web:/app/web
+      - ./tests:/app/tests
+      - ./coverage:/app/coverage
+    command: pytest tests/ -v --cov=src --cov=web/api --cov-report=html:/app/coverage --cov-report=term
+    networks:
+      - talk-to-doc-network
+    profiles:
+      - test
+
+networks:
+  talk-to-doc-network:
+    driver: bridge
+    name: talk-to-doc-network
+
+volumes:
+  whisper-cache:
+    name: talk-to-doc-whisper-cache
+  web-frontend-node-modules:
+    name: talk-to-doc-frontend-node-modules

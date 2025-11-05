@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "medical-transcription": {
+      "command": "python",
+      "args": [
+        "-m",
+        "src"
+      ],
+      "cwd": "C:/GITHUB/talk_to_doc",
+      "env": {
+        "WHISPER_MODEL_SIZE": "base",
+        "WHISPER_DEVICE": "cpu",
+        "WHISPER_LANGUAGE": "es",
+        "LOG_LEVEL": "INFO",
+        "LOG_FORMAT": "console"
+      }
+    }
+  }
+}

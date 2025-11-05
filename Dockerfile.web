@@ -1,0 +1,128 @@
+# Multi-stage Dockerfile for Talk to Doc MCP Server with Web Interface
+# This builds both the Python backend and React frontend in a single container
+
+# ============================================================================
+# Stage 1: Frontend Builder - Build React application
+# ============================================================================
+FROM node:20-alpine as frontend-builder
+
+WORKDIR /frontend
+
+# Copy package files
+COPY web/frontend/package*.json ./
+
+# Install dependencies
+RUN npm install
+
+# Copy frontend source
+COPY web/frontend/ ./
+
+# Build frontend
+RUN npm run build
+
+# ============================================================================
+# Stage 2: Base Python Image
+# ============================================================================
+FROM python:3.11-slim as base
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create app directory
+WORKDIR /app
+
+# ============================================================================
+# Stage 3: Python Dependencies
+# ============================================================================
+FROM base as python-dependencies
+
+# Copy dependency files
+COPY pyproject.toml README.md ./
+COPY web/requirements.txt ./web/
+
+# Install Python dependencies (core + web)
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install -e . && \
+    pip install -r web/requirements.txt
+
+# ============================================================================
+# Stage 4: Production Image
+# ============================================================================
+FROM base as production
+
+# Copy installed packages from dependencies stage
+COPY --from=python-dependencies /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=python-dependencies /usr/local/bin /usr/local/bin
+
+# Copy application code
+COPY src/ ./src/
+COPY templates/ ./templates/
+COPY config/ ./config/
+COPY examples/ ./examples/
+COPY web/api/ ./web/api/
+COPY pyproject.toml README.md ./
+
+# Copy built frontend from frontend-builder
+COPY --from=frontend-builder /frontend/dist /app/web/frontend/dist
+
+# Create necessary directories
+RUN mkdir -p /app/data /app/data/uploads /app/logs /app/cache
+
+# Set permissions
+RUN chmod -R 755 /app
+
+# Health check for web API
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health').read()" || exit 1
+
+# Expose web application port
+EXPOSE 8080
+
+# Default command - run web API server
+CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8080"]
+
+# ============================================================================
+# Stage 5: Development Image
+# ============================================================================
+FROM production as development
+
+# Install Node.js for frontend development
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nodejs \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install development dependencies
+RUN pip install \
+    pytest \
+    pytest-cov \
+    pytest-asyncio \
+    pytest-mock \
+    black \
+    ruff \
+    mypy \
+    ipython
+
+# Copy tests
+COPY tests/ ./tests/
+
+# Copy frontend source for development
+COPY web/frontend/ ./web/frontend/
+
+# Install frontend dependencies in development
+WORKDIR /app/web/frontend
+RUN npm install
+
+WORKDIR /app
+
+# Override command for development (with reload)
+CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8080", "--reload"]
