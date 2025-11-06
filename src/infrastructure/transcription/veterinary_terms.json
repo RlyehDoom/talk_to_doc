@@ -1,0 +1,352 @@
+{
+  "word_corrections": {
+    "_comment": "Correcciones de palabras individuales: término_incorrecto -> término_correcto",
+
+    "anatomical_terms": {
+      "vejiga": "vejiga",
+      "bejiga": "vejiga",
+      "beriga": "vejiga",
+      "vesícula": "vesícula",
+      "vesicula": "vesícula",
+      "bes��cula": "vesícula",
+
+      "uretra": "uretra",
+      "ureta": "uretra",
+
+      "bazo": "bazo",
+      "baso": "bazo",
+      "basó": "bazo",
+
+      "riñón": "riñón",
+      "rinon": "riñón",
+      "riñon": "riñón",
+
+      "estómago": "estómago",
+      "estomago": "estómago",
+      "estomago": "estómago",
+
+      "duodeno": "duodeno",
+      "duodeno": "duodeno",
+
+      "yeyuno": "yeyuno",
+      "lluno": "yeyuno",
+      "yeyuno": "yeyuno",
+
+      "íleon": "íleon",
+      "ileon": "íleon",
+      "íleo": "íleon",
+
+      "colon": "colon",
+      "colón": "colon",
+
+      "hígado": "hígado",
+      "higado": "hígado",
+      "ígado": "hígado",
+
+      "páncreas": "páncreas",
+      "pancreas": "páncreas",
+      "páncreas": "páncreas",
+
+      "adrenal": "adrenal",
+      "adrenal": "adrenal",
+
+      "linfonodos": "linfonodos",
+      "linfonnodos": "linfonodos",
+      "linfonodo": "linfonodo",
+
+      "diafragmática": "diafragmática",
+      "diafragmatica": "diafragmática",
+      "diafragmática": "diafragmática",
+
+      "cavidad": "cavidad",
+      "cabidad": "cavidad",
+
+      "peritoneal": "peritoneal",
+      "peritonial": "peritoneal"
+    },
+
+    "medical_terms": {
+      "ecográfico": "ecográfico",
+      "ecografico": "ecográfico",
+      "ecografía": "ecografía",
+      "ecografia": "ecografía",
+
+      "semipletórica": "semipletórica",
+      "semipletorica": "semipletórica",
+      "pletórica": "pletórica",
+      "pletorica": "pletórica",
+
+      "anecoico": "anecoico",
+      "anecoyco": "anecoico",
+      "anecoica": "anecoica",
+
+      "particulado": "particulado",
+      "partículado": "particulado",
+
+      "distensión": "distensión",
+      "distension": "distensión",
+      "distencion": "distensión",
+
+      "arquitectura": "arquitectura",
+      "arquitectura": "arquitectura",
+
+      "contornos": "contornos",
+      "contorno": "contorno",
+
+      "parénquima": "parénquima",
+      "parenquima": "parénquima",
+      "parénquima": "parénquima",
+
+      "homogéneo": "homogéneo",
+      "homogeneo": "homogéneo",
+      "homogénea": "homogénea",
+      "homogenea": "homogénea",
+
+      "heterogéneo": "heterogéneo",
+      "heterogeneo": "heterogéneo",
+      "heterogénea": "heterogénea",
+      "heterogenea": "heterogénea",
+
+      "ecogenicidad": "ecogenicidad",
+      "ecogenisidad": "ecogenicidad",
+
+      "cortico-medular": "cortico-medular",
+      "corticomedular": "cortico-medular",
+      "cortico medular": "cortico-medular",
+
+      "límite": "límite",
+      "limite": "límite",
+
+      "pélvica": "pélvica",
+      "pelvica": "pélvica",
+      "pélvico": "pélvico",
+      "pelvico": "pélvico",
+
+      "semidistendido": "semidistendido",
+      "semi distendido": "semidistendido",
+
+      "motilidad": "motilidad",
+      "motilidad": "motilidad",
+
+      "patrón": "patrón",
+      "patron": "patrón",
+
+      "mucoso": "mucoso",
+      "mucosa": "mucosa",
+
+      "semisólido": "semisólido",
+      "semisolido": "semisólido",
+      "semi sólido": "semisólido",
+
+      "ecotextura": "ecotextura",
+      "eco textura": "ecotextura",
+
+      "granular": "granular",
+      "granular": "granular",
+
+      "vascular": "vascular",
+      "bascular": "vascular",
+
+      "intrahepático": "intrahepático",
+      "intrahepatico": "intrahepático",
+      "intra hepático": "intrahepático",
+
+      "portal": "portal",
+      "portal": "portal",
+
+      "sedimento": "sedimento",
+      "sedimento": "sedimento",
+
+      "espesor": "espesor",
+      "espesor": "espesor",
+
+      "patológicos": "patológicos",
+      "patologicos": "patológicos",
+      "patológico": "patológico",
+      "patologico": "patológico"
+    },
+
+    "patient_terms": {
+      "raza": "raza",
+      "rasa": "raza",
+      "rasas": "razas",
+
+      "edad": "edad",
+      "edad": "edad",
+
+      "años": "años",
+      "ano": "años",
+      "anos": "años",
+      "año": "año",
+
+      "meses": "meses",
+      "mese": "meses",
+      "mes": "mes",
+
+      "macho": "macho",
+      "macho": "macho",
+
+      "hembra": "hembra",
+      "embra": "hembra",
+      "henbra": "hembra",
+
+      "castrado": "castrado",
+      "castrada": "castrada",
+      "esterilizado": "esterilizado",
+      "esterilizada": "esterilizada",
+
+      "propietario": "propietario",
+      "proprietario": "propietario",
+      "propietaria": "propietaria",
+
+      "canino": "canino",
+      "canina": "canina",
+      "can": "canino",
+
+      "felino": "felino",
+      "felina": "felina",
+
+      "equino": "equino",
+      "equina": "equina",
+
+      "bovino": "bovino",
+      "bovina": "bovina"
+    },
+
+    "sex_terms": {
+      "masculino": "masculino",
+      "femenino": "femenino",
+      "femenina": "femenina"
+    },
+
+    "clinical_terms": {
+      "normal": "normal",
+      "normal": "normal",
+
+      "anormal": "anormal",
+      "a normal": "anormal",
+
+      "conservada": "conservada",
+      "conservado": "conservado",
+
+      "aumentado": "aumentado",
+      "aumentada": "aumentada",
+
+      "disminuido": "disminuido",
+      "disminuida": "disminuida",
+
+      "dilatado": "dilatado",
+      "dilatada": "dilatada",
+
+      "masa": "masa",
+      "masas": "masas",
+
+      "líquido": "líquido",
+      "liquido": "líquido",
+
+      "libre": "libre",
+      "libre": "libre"
+    }
+  },
+
+  "phrase_patterns": {
+    "_comment": "Patrones de frases para correcciones contextuales",
+
+    "breed_pattern": {
+      "pattern": "\\brasa\\s+([a-záéíóúñ]+)",
+      "replacement": "raza \\1",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'rasa' a 'raza' antes de nombre de raza"
+    },
+
+    "age_years_pattern": {
+      "pattern": "\\b(\\d+)\\s+ano\\b(?!s)",
+      "replacement": "\\1 años",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'X ano' a 'X años'"
+    },
+
+    "age_years_plural": {
+      "pattern": "\\b(\\d+)\\s+ano[s]?\\b",
+      "replacement": "\\1 años",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de variaciones de años"
+    },
+
+    "months_singular": {
+      "pattern": "\\b(\\d+)\\s+mes\\b(?!es)",
+      "replacement": "\\1 mes",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de mes singular"
+    },
+
+    "months_plural": {
+      "pattern": "\\b(\\d+)\\s+mese\\b",
+      "replacement": "\\1 meses",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'mese' a 'meses'"
+    },
+
+    "sex_masculine": {
+      "pattern": "\\bsexo\\s+masculino\\b",
+      "replacement": "sexo masculino",
+      "flags": ["IGNORECASE"],
+      "description": "Normalización de sexo masculino"
+    },
+
+    "sex_feminine": {
+      "pattern": "\\bsexo\\s+femenino\\b",
+      "replacement": "sexo femenino",
+      "flags": ["IGNORECASE"],
+      "description": "Normalización de sexo femenino"
+    },
+
+    "bladder_pattern": {
+      "pattern": "\\b(?:la\\s+)?bejiga\\b",
+      "replacement": "vejiga",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'bejiga' a 'vejiga'"
+    },
+
+    "spleen_pattern": {
+      "pattern": "\\b(?:el\\s+)?baso\\b(?=\\s+(?:se|está|presenta|normal))",
+      "replacement": "bazo",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'baso' a 'bazo' en contexto médico"
+    },
+
+    "doctor_requesting": {
+      "pattern": "\\bdoctor\\s+solicitante\\b",
+      "replacement": "doctor solicitante",
+      "flags": ["IGNORECASE"],
+      "description": "Normalización de doctor solicitante"
+    },
+
+    "medico_requesting": {
+      "pattern": "\\bmédico\\s+solicitante\\b",
+      "replacement": "médico solicitante",
+      "flags": ["IGNORECASE"],
+      "description": "Normalización de médico solicitante"
+    }
+  },
+
+  "species_normalization": {
+    "_comment": "Normalización de especies a forma masculina para enums",
+    "canina": "canino",
+    "canino": "canino",
+    "perra": "canino",
+    "perro": "canino",
+    "felina": "felino",
+    "felino": "felino",
+    "gata": "felino",
+    "gato": "felino",
+    "equina": "equino",
+    "equino": "equino",
+    "yegua": "equino",
+    "caballo": "equino",
+    "bovina": "bovino",
+    "bovino": "bovino",
+    "vaca": "bovino",
+    "toro": "bovino"
+  }
+}

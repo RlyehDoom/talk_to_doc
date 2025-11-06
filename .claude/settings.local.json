@@ -4,7 +4,15 @@
       "Bash(chmod:*)",
       "Bash(bash:*)",
       "Bash(docker compose:*)",
-      "Bash(/dev/null)"
+      "Bash(/dev/null)",
+      "Bash(npm run build:*)",
+      "Bash(npm install)",
+      "Bash(node test-extraction.js:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(pip install:*)",
+      "Bash(python -c:*)",
+      "Bash(python scripts/show_veterinary_terms_stats.py:*)",
+      "Bash(python scripts/add_veterinary_term.py:*)"
     ],
     "deny": [],
     "ask": []

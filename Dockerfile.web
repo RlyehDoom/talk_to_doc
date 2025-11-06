@@ -49,9 +49,13 @@ FROM base as python-dependencies
 COPY pyproject.toml README.md ./
 COPY web/requirements.txt ./web/
 
-# Install Python dependencies (core + web)
+# Install CPU-only PyTorch first (much faster than CUDA version)
+# This installs ~500MB instead of ~2GB and speeds up builds significantly
 RUN pip install --upgrade pip setuptools wheel && \
-    pip install -e . && \
+    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+# Install Python dependencies (core + web)
+RUN pip install -e . && \
     pip install -r web/requirements.txt
 
 # ============================================================================
@@ -82,13 +86,13 @@ RUN chmod -R 755 /app
 
 # Health check for web API
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health').read()" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8082/api/health').read()" || exit 1
 
 # Expose web application port
-EXPOSE 8080
+EXPOSE 8082
 
 # Default command - run web API server
-CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8082"]
 
 # ============================================================================
 # Stage 5: Development Image
@@ -125,4 +129,4 @@ RUN npm install
 WORKDIR /app
 
 # Override command for development (with reload)
-CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8082", "--reload"]

@@ -23,9 +23,13 @@ FROM base as dependencies
 # Copy dependency files
 COPY pyproject.toml README.md ./
 
-# Install Python dependencies
+# Install CPU-only PyTorch first (much faster than CUDA version)
+# This installs ~500MB instead of ~2GB and speeds up builds significantly
 RUN pip install --upgrade pip setuptools wheel && \
-    pip install -e .
+    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+# Install Python dependencies
+RUN pip install -e .
 
 # Stage 3: Production image
 FROM base as production

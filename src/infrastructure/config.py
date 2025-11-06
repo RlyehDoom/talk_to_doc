@@ -33,8 +33,9 @@ class Settings(BaseSettings):
 
     # Whisper Configuration
     whisper_model_size: str = Field(
-        default="base",
-        description="Whisper model size (tiny, base, small, medium, large)",
+        default="medium",
+        description="Whisper model size (tiny, base, small, medium, large). "
+                    "For medical/veterinary transcriptions, use 'medium' or 'large' for best quality.",
     )
     whisper_device: str = Field(
         default="cpu",

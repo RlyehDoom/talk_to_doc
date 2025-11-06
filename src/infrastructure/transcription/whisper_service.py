@@ -20,8 +20,29 @@ from ...domain.value_objects.audio_metadata import (
 )
 from ...domain.exceptions import ValidationError
 from ..config import settings
+from .transcription_postprocessor import TranscriptionPostProcessor
 
 logger = structlog.get_logger()
+
+# Veterinary-specific prompt to guide Whisper towards correct terminology
+# More comprehensive prompt for better recognition of medical terms
+VETERINARY_PROMPT = (
+    "Informe de ecografía veterinaria abdominal completa. "
+    "Evaluación de órganos internos: vejiga urinaria, riñones izquierdo y derecho, bazo, hígado, "
+    "páncreas, estómago, duodeno, yeyuno, íleon, colon, vesícula biliar. "
+    "Estructuras reproductivas: próstata, útero, ovarios. Sistema endocrino: "
+    "glándulas adrenales izquierda y derecha. Cavidad peritoneal, diafragmática. "
+    "Descripción ecográfica: ecogenicidad, ecotextura, arquitectura cortico-medular, "
+    "parénquima homogéneo, parénquima heterogéneo, contornos regulares, diámetro, espesor parietal, "
+    "límite pélvica, distensión, motilidad, patrón mucoso. "
+    "Hallazgos: normal, aumentado, disminuido, conservada, dilatado, "
+    "heterogéneo, homogéneo, pletórica, semipletórica, semidistendido, "
+    "anecoico, anecoica, hiperecogénico, hipoecogénico, particulado, semisólido, sedimento. "
+    "Vascular intrahepático, portal. Líquido libre, masas, linfonodos. "
+    "Paciente: canino, canina, felino, felina, equino, equina, bovino, bovina. "
+    "Raza mestiza, edad en años o meses, sexo masculino o femenino, macho, hembra, castrado, castrada. "
+    "Propietario, propietaria. Doctor solicitante, médico veterinario."
+)
 
 
 class TranscriptionError(Exception):
@@ -66,11 +87,13 @@ class WhisperTranscriptionService(AudioTranscriptionService):
 
         self.model: Optional[Whisper] = None
         self._supported_formats = ["mp3", "wav", "m4a", "flac", "ogg", "mp4", "webm"]
+        self._postprocessor = TranscriptionPostProcessor()
 
         logger.info(
             "Initialized Whisper service",
             model_size=self.model_size,
             device=self.device,
+            postprocessing_enabled=True,
         )
 
     def _load_model(self) -> Whisper:
@@ -163,10 +186,32 @@ class WhisperTranscriptionService(AudioTranscriptionService):
             # Load model
             model = self._load_model()
 
-            # Prepare transcription options
+            # Prepare transcription options with quality optimizations
             transcribe_options = {
                 "verbose": False,
                 "word_timestamps": True,
+
+                # Veterinary-specific prompt to guide transcription
+                "initial_prompt": VETERINARY_PROMPT,
+
+                # Quality optimization parameters
+                "task": "transcribe",                    # Force transcription (not translation)
+                "temperature": 0.0,                      # Maximum consistency, no randomness
+                "beam_size": 10,                         # Larger beam search (default: 5)
+                "best_of": 10,                           # Consider more candidates (default: 5)
+                "patience": 2.0,                         # Wait for better results
+                "length_penalty": 1.0,                   # Don't penalize longer outputs
+
+                # Quality detection parameters
+                "compression_ratio_threshold": 2.0,      # Detect repetitions (default: 2.4)
+                "logprob_threshold": -1.0,               # Detect low confidence (default: -1.0)
+                "no_speech_threshold": 0.5,              # Detect silence/noise (default: 0.6)
+
+                # Context parameters
+                "condition_on_previous_text": True,      # Use context from previous segments
+
+                # Performance optimization (use FP16 on GPU for speed)
+                "fp16": True if self.device == "cuda" else False,
             }
 
             if not detect_language:
@@ -178,8 +223,19 @@ class WhisperTranscriptionService(AudioTranscriptionService):
                     )
                 transcribe_options["language"] = language
 
+            # Log transcription parameters for debugging
+            log.info(
+                "Running Whisper transcription with optimized parameters",
+                model_size=self.model_size,
+                device=self.device,
+                language=transcribe_options.get("language", "auto-detect"),
+                temperature=transcribe_options["temperature"],
+                beam_size=transcribe_options["beam_size"],
+                best_of=transcribe_options["best_of"],
+                prompt_length=len(VETERINARY_PROMPT),
+            )
+
             # Perform transcription
-            log.debug("Running Whisper transcription")
             result = model.transcribe(str(audio_path), **transcribe_options)
 
             processing_time = time.time() - start_time
@@ -187,11 +243,19 @@ class WhisperTranscriptionService(AudioTranscriptionService):
             # Extract detected language
             detected_language = result.get("language", language)
 
-            # Build transcription segments
+            # Apply post-processing to full text
+            raw_text = result["text"].strip()
+            corrected_text = self._postprocessor.process(raw_text)
+
+            # Build transcription segments with post-processing
             segments = []
             for segment_data in result.get("segments", []):
+                # Apply post-processing to each segment
+                raw_segment_text = segment_data["text"].strip()
+                corrected_segment_text = self._postprocessor.process(raw_segment_text)
+
                 segment = TranscriptionSegment(
-                    text=segment_data["text"].strip(),
+                    text=corrected_segment_text,
                     start_time=segment_data["start"],
                     end_time=segment_data["end"],
                     confidence=1.0,  # Whisper doesn't provide per-segment confidence
@@ -212,11 +276,11 @@ class WhisperTranscriptionService(AudioTranscriptionService):
             # Create transcription entity
             transcription = Transcription(
                 audio_metadata=audio_metadata,
-                full_text=result["text"].strip(),
+                full_text=corrected_text,  # Use post-processed text
                 segments=segments,
                 language=detected_language,
                 processing_time_seconds=processing_time,
-                model_version=f"whisper-{self.model_size}",
+                model_version=f"whisper-{self.model_size}+postprocessing",
             )
 
             log.info(

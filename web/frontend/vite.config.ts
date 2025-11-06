@@ -12,9 +12,10 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    host: true, // Needed for Docker
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8082', // Updated to match new backend port
         changeOrigin: true,
       },
     },

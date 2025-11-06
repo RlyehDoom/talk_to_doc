@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { User, Calendar } from 'lucide-react';
 import type { GenerateReportRequest } from '../types';
 import { Species as SpeciesEnum, Sex as SexEnum, ReportType as ReportTypeEnum } from '../types';
+import { extractPatientData } from '../utils/extractPatientData';
 
 interface PatientFormProps {
   transcriptionId?: string;
@@ -30,6 +31,28 @@ export const PatientForm: React.FC<PatientFormProps> = ({
     clinical_history: 'General.',
     report_type: ReportTypeEnum.ECOGRAFIA_ABDOMINAL,
   });
+
+  // Auto-fill form fields when transcription text is available
+  useEffect(() => {
+    if (transcriptionText) {
+      const extractedData = extractPatientData(transcriptionText);
+
+      setFormData((prev) => ({
+        ...prev,
+        transcription_id: transcriptionId,
+        transcription_text: transcriptionText,
+        // Only update fields if extraction found data
+        ...(extractedData.patient_name && { patient_name: extractedData.patient_name }),
+        ...(extractedData.species && { species: extractedData.species }),
+        ...(extractedData.breed && { breed: extractedData.breed }),
+        ...(extractedData.age && { age: extractedData.age }),
+        ...(extractedData.sex && { sex: extractedData.sex }),
+        ...(extractedData.owner_name && { owner_name: extractedData.owner_name }),
+        ...(extractedData.exam_date && { exam_date: extractedData.exam_date }),
+        ...(extractedData.requesting_doctor && { requesting_doctor: extractedData.requesting_doctor }),
+      }));
+    }
+  }, [transcriptionText, transcriptionId]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
