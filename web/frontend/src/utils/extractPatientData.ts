@@ -70,33 +70,114 @@ const extractSpecies = (text: string): Species | undefined => {
 const extractBreed = (text: string): string | undefined => {
   const lowerText = text.toLowerCase();
 
-  // Pattern: "raza/rasa [breed]"
-  const breedMatch = lowerText.match(/ras[az][:\s]+([a-záéíóúñ\s]+?)(?=,|\.|\s+edad|\s+sexo|$)/i);
-  if (breedMatch) {
-    const breed = breedMatch[1].trim();
-    return capitalize(breed);
+  // Pattern 1: "raza/rasa [breed]" (most explicit and direct)
+  // Matches: "raza mestiza", "rasa labrador", etc.
+  const breedMatch1 = lowerText.match(/\bras[az]\s+([a-záéíóúñ]+)/i);
+  if (breedMatch1) {
+    const breed = breedMatch1[1].trim();
+    // Filter out words that follow "raza" but aren't breed names
+    const excludeWords = ['el', 'la', 'los', 'las', 'de', 'con', 'y', 'del'];
+    if (breed.length > 0 && !excludeWords.includes(breed.toLowerCase())) {
+      console.log('🐕 Breed extracted (Pattern 1):', breed);
+      return capitalize(breed);
+    }
   }
 
+  // Pattern 2: After species mention, capture word before "edad" or "sexo"
+  // Example: "pesicanina, raza mestiza, edad" or "canino mestiza edad"
+  const breedMatch2 = lowerText.match(/(?:canin[oa]|felin[oa]|equin[oa]|bovin[oa])[^,]*,\s*(?:ras[az]\s+)?([a-záéíóúñ]+)(?:\s+|\s*,\s*)(?:edad|sexo)/i);
+  if (breedMatch2) {
+    const breed = breedMatch2[1].trim();
+    // Filter out common words that aren't breeds
+    const excludeWords = ['el', 'la', 'los', 'las', 'de', 'con', 'y', 'edad', 'años', 'año', 'meses', 'mes', 'sexo', 'macho', 'hembra'];
+    if (breed.length > 0 && !excludeWords.includes(breed.toLowerCase())) {
+      console.log('🐕 Breed extracted (Pattern 2):', breed);
+      return capitalize(breed);
+    }
+  }
+
+  // Pattern 3: Simple pattern after species without age/sex anchor
+  const breedMatch3 = lowerText.match(/(?:canin[oa]|felin[oa]|equin[oa]|bovin[oa])[,\s]+([a-záéíóúñ]+)/i);
+  if (breedMatch3) {
+    const breed = breedMatch3[1].trim();
+    const excludeWords = ['el', 'la', 'los', 'las', 'de', 'con', 'y', 'edad', 'años', 'año', 'meses', 'mes', 'sexo', 'macho', 'hembra', 'raza', 'rasa'];
+    if (breed.length > 2 && !excludeWords.includes(breed.toLowerCase())) {
+      console.log('🐕 Breed extracted (Pattern 3):', breed);
+      return capitalize(breed);
+    }
+  }
+
+  console.log('⚠️ No breed pattern matched');
   return undefined;
+};
+
+/**
+ * Convert Spanish number words to digits
+ */
+const spanishNumberToDigit = (word: string): string | undefined => {
+  const numbers: Record<string, string> = {
+    'un': '1', 'uno': '1', 'una': '1',
+    'dos': '2',
+    'tres': '3',
+    'cuatro': '4',
+    'cinco': '5',
+    'seis': '6',
+    'siete': '7',
+    'ocho': '8',
+    'nueve': '9',
+    'diez': '10',
+    'once': '11',
+    'doce': '12',
+    'trece': '13',
+    'catorce': '14',
+    'quince': '15',
+    'dieciséis': '16', 'dieciseis': '16',
+    'diecisiete': '17',
+    'dieciocho': '18',
+    'diecinueve': '19',
+    'veinte': '20',
+  };
+  return numbers[word.toLowerCase()];
 };
 
 /**
  * Extract age from transcription
  * Looks for patterns like "edad [X] años" or "[X] años"
+ * Supports both numeric and word forms (e.g., "8 años" or "ocho años")
  */
 const extractAge = (text: string): string | undefined => {
   const lowerText = text.toLowerCase();
 
-  // Pattern: "edad [number] años/meses"
-  const ageMatch = lowerText.match(/edad[:\s]+(\d+)\s*(años?|meses?)/i);
-  if (ageMatch) {
-    return `${ageMatch[1]} ${ageMatch[2]}`;
+  // Pattern 1: "edad [number/word] años/meses/año/mes"
+  const ageMatch1 = lowerText.match(/edad[:\s]+(\d+|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|dieciseis|diecisiete|dieciocho|diecinueve|veinte)\s*(años?|meses?|año|mes)/i);
+  if (ageMatch1) {
+    let number = ageMatch1[1];
+    // Convert word to number if needed
+    if (!/^\d+$/.test(number)) {
+      const digit = spanishNumberToDigit(number);
+      if (digit) number = digit;
+    }
+    const unit = ageMatch1[2];
+    const normalizedUnit = unit.includes('año') ? 'años' : 'meses';
+    return `${number} ${normalizedUnit}`;
   }
 
-  // Pattern: "[number] años/meses" without "edad" prefix
-  const simpleAgeMatch = lowerText.match(/(\d+)\s*(años?|meses?)/i);
-  if (simpleAgeMatch) {
-    return `${simpleAgeMatch[1]} ${simpleAgeMatch[2]}`;
+  // Pattern 2: "de [number] años/meses"
+  const ageMatch2 = lowerText.match(/de\s+(\d+)\s*(años?|meses?|año|mes)/i);
+  if (ageMatch2) {
+    const number = ageMatch2[1];
+    const unit = ageMatch2[2];
+    const normalizedUnit = unit.includes('año') ? 'años' : 'meses';
+    return `${number} ${normalizedUnit}`;
+  }
+
+  // Pattern 3: "[number] años/meses" (standalone, first occurrence)
+  const ageMatch3 = lowerText.match(/(\d+)\s*(años?|meses?|año|mes)(?!\s+de)/i);
+  if (ageMatch3) {
+    const number = ageMatch3[1];
+    const unit = ageMatch3[2];
+    const normalizedUnit = unit.includes('año') ? 'años' : 'meses';
+    return `${number} ${normalizedUnit}`;
   }
 
   return undefined;
@@ -220,7 +301,7 @@ const capitalizeWords = (str: string): string => {
 export const extractPatientData = (transcriptionText: string): ExtractedPatientData => {
   if (!transcriptionText) return {};
 
-  return {
+  const extracted = {
     patient_name: extractPatientName(transcriptionText),
     species: extractSpecies(transcriptionText),
     breed: extractBreed(transcriptionText),
@@ -230,4 +311,12 @@ export const extractPatientData = (transcriptionText: string): ExtractedPatientD
     exam_date: extractExamDate(transcriptionText),
     requesting_doctor: extractRequestingDoctor(transcriptionText),
   };
+
+  // Debug logging
+  console.log('🔍 Patient Data Extraction Debug:', {
+    transcriptionText: transcriptionText.substring(0, 200) + '...',
+    extracted
+  });
+
+  return extracted;
 };

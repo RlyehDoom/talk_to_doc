@@ -41,7 +41,11 @@ If you encounter port conflicts:
 1. **Model upgraded**: `base` → `medium` (default in `config.py` and `.env.example`)
 2. **10 new optimization parameters** added to `whisper_service.py`:
    - `temperature=0.0`, `beam_size=10`, `best_of=10`, `task="transcribe"`, etc.
-3. **Enhanced veterinary prompt**: Expanded from 65 to 180+ words with comprehensive medical terminology
+3. **Enhanced veterinary prompt**: Expanded to 400+ words with:
+   - Numbers in Spanish words (uno, dos, tres... veinte años/meses)
+   - Patient data structure examples (raza, edad, sexo, propietario)
+   - Comprehensive medical terminology and anatomical terms
+   - Common veterinary report phrases
 4. **Added detailed logging** for debugging transcription quality
 
 **Files Modified**:

@@ -126,7 +126,8 @@
       "semi distendido": "semidistendido",
 
       "motilidad": "motilidad",
-      "motilidad": "motilidad",
+      "motivilidad": "motilidad",
+      "motibilidad": "motilidad",
 
       "patrón": "patrón",
       "patron": "patrón",
@@ -167,6 +168,9 @@
     },
 
     "patient_terms": {
+      "especie": "especie",
+      "especies": "especies",
+
       "raza": "raza",
       "rasa": "raza",
       "rasas": "razas",
@@ -251,6 +255,48 @@
 
   "phrase_patterns": {
     "_comment": "Patrones de frases para correcciones contextuales",
+
+    "species_canine": {
+      "pattern": "\\bpesi\\s*canin[ao]\\b",
+      "replacement": "especie canina",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'pesicanina/pesicanino' a 'especie canina'"
+    },
+
+    "species_feline": {
+      "pattern": "\\bpesi\\s*felin[ao]\\b",
+      "replacement": "especie felina",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'pesifelina/pesifelino' a 'especie felina'"
+    },
+
+    "anechoic_no_material": {
+      "pattern": "\\b(?:No,?\\s+)?ico\\s*si\\s*material\\b",
+      "replacement": "anecoico sin material",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'No, icosimaterial' a 'anecoico sin material'"
+    },
+
+    "anechoic_material": {
+      "pattern": "\\bico\\s*(?:con|si)?\\s*material\\b",
+      "replacement": "anecoico sin material",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de variaciones de anecoico"
+    },
+
+    "motility": {
+      "pattern": "\\bmotivi?bilidad\\b",
+      "replacement": "motilidad",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'motivilidad/motibilidad' a 'motilidad'"
+    },
+
+    "semi_distended": {
+      "pattern": "\\bsemi[- ]?destendid[oa]\\b",
+      "replacement": "semidistendido",
+      "flags": ["IGNORECASE"],
+      "description": "Corrección de 'semi-destendido' a 'semidistendido'"
+    },
 
     "breed_pattern": {
       "pattern": "\\brasa\\s+([a-záéíóúñ]+)",

@@ -25,23 +25,52 @@ from .transcription_postprocessor import TranscriptionPostProcessor
 logger = structlog.get_logger()
 
 # Veterinary-specific prompt to guide Whisper towards correct terminology
-# More comprehensive prompt for better recognition of medical terms
+# Comprehensive prompt with medical terms, patient data format, and common phrases
 VETERINARY_PROMPT = (
+    # Patient identification format
+    "Paciente canino, paciente canina, paciente felino, paciente felina. "
+    "Raza mestiza, raza pura, raza labrador, raza golden retriever, raza pastor alemán, raza beagle. "
+    "Edad un año, dos años, tres años, cuatro años, cinco años, seis años, siete años, ocho años, "
+    "nueve años, diez años, once años, doce años. "
+    "Edad tres meses, seis meses, nueve meses, doce meses. "
+    "Sexo masculino, sexo femenino, macho, hembra, macho castrado, hembra castrada. "
+    "Propietario, propietaria. Doctor solicitante, médico veterinario solicitante. "
+    "Fecha de examen. "
+
+    # Report structure
     "Informe de ecografía veterinaria abdominal completa. "
-    "Evaluación de órganos internos: vejiga urinaria, riñones izquierdo y derecho, bazo, hígado, "
+    "Evaluación ecográfica de órganos abdominales. "
+
+    # Anatomical terms - organs
+    "Vejiga urinaria, riñón izquierdo, riñón derecho, bazo, hígado, "
     "páncreas, estómago, duodeno, yeyuno, íleon, colon, vesícula biliar. "
-    "Estructuras reproductivas: próstata, útero, ovarios. Sistema endocrino: "
-    "glándulas adrenales izquierda y derecha. Cavidad peritoneal, diafragmática. "
-    "Descripción ecográfica: ecogenicidad, ecotextura, arquitectura cortico-medular, "
-    "parénquima homogéneo, parénquima heterogéneo, contornos regulares, diámetro, espesor parietal, "
-    "límite pélvica, distensión, motilidad, patrón mucoso. "
-    "Hallazgos: normal, aumentado, disminuido, conservada, dilatado, "
-    "heterogéneo, homogéneo, pletórica, semipletórica, semidistendido, "
-    "anecoico, anecoica, hiperecogénico, hipoecogénico, particulado, semisólido, sedimento. "
-    "Vascular intrahepático, portal. Líquido libre, masas, linfonodos. "
-    "Paciente: canino, canina, felino, felina, equino, equina, bovino, bovina. "
-    "Raza mestiza, edad en años o meses, sexo masculino o femenino, macho, hembra, castrado, castrada. "
-    "Propietario, propietaria. Doctor solicitante, médico veterinario."
+    "Próstata, útero, ovario izquierdo, ovario derecho. "
+    "Glándula adrenal izquierda, glándula adrenal derecha. "
+    "Cavidad peritoneal, cavidad abdominal, espacio diafragmático. "
+
+    # Descriptive medical terms
+    "Ecogenicidad normal, ecotextura homogénea, ecotextura heterogénea. "
+    "Arquitectura cortico-medular conservada, parénquima homogéneo, parénquima heterogéneo. "
+    "Contornos regulares, contornos irregulares. "
+    "Diámetro normal, diámetro aumentado, diámetro disminuido. "
+    "Espesor parietal normal, espesor parietal aumentado. "
+    "Distensión normal, distensión moderada, semidistendido. "
+    "Motilidad conservada, motilidad disminuida, motilidad aumentada. "
+    "Patrón mucoso conservado, patrón mucoso alterado. "
+
+    # Findings and conditions
+    "Normal, aumentado de tamaño, disminuido de tamaño. "
+    "Pletórica de contenido, semipletórica de contenido, vacía. "
+    "Anecoico, anecoica, hiperecogénico, hiperecogénica, hipoecogénico, hipoecogénica. "
+    "Contenido particulado, contenido semisólido, sedimento, sin sedimento. "
+    "Líquido libre, líquido libre ausente. "
+    "Masas, sin masas, linfonodos normales, linfonodos aumentados. "
+    "Vascularización intrahepática normal, sistema portal normal. "
+
+    # Common veterinary phrases
+    "Sin alteraciones ecográficas evidentes. "
+    "Dentro de los parámetros normales. "
+    "No se observan cambios significativos. "
 )
 
 

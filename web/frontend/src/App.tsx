@@ -196,7 +196,7 @@ function App() {
                 {state.stage === ProcessingStageEnum.TRANSCRIBING && (
                   <ProgressIndicator
                     stage="Transcribiendo audio"
-                    message="Procesando con Whisper AI. Esto puede tomar varios minutos..."
+                    message="Procesando con Talk-to-Doc. Esto puede tomar varios minutos..."
                   />
                 )}
               </div>
@@ -274,10 +274,13 @@ function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="text-center text-sm text-gray-600">
             <p>
-              Talk to Doc v1.0.0 - Transcripción Médica con Whisper AI
+              Talk to Doc v1.0.0 - Transcripción Médica Veterinaria
             </p>
             <p className="mt-1">
-              Desarrollado con FastAPI, React, y TypeScript
+              Desarrollado con FastAPI, React y TypeScript
+            </p>
+            <p className="mt-2 text-gray-500">
+              Por <a href="https://joseluisyr.com" target="_blank" rel="noopener noreferrer" className="text-medical hover:text-medical-dark hover:underline font-medium">José Luis Yañez Rojas</a>
             </p>
           </div>
         </div>

@@ -76,7 +76,7 @@ class GenerateReportRequest(BaseModel):
         ...,
         description="Patient name",
         min_length=1,
-        max_length=100,
+        max_length=150,
     )
     species: Species = Field(
         ...,
@@ -86,13 +86,13 @@ class GenerateReportRequest(BaseModel):
         ...,
         description="Animal breed",
         min_length=1,
-        max_length=100,
+        max_length=150,
     )
     age: str = Field(
         ...,
         description="Animal age (e.g., '5 años', '2 meses')",
         min_length=1,
-        max_length=50,
+        max_length=100,
     )
     sex: Sex = Field(
         ...,
@@ -100,9 +100,9 @@ class GenerateReportRequest(BaseModel):
     )
     owner_name: str = Field(
         ...,
-        description="Owner name",
+        description="Owner name (supports long compound names)",
         min_length=1,
-        max_length=100,
+        max_length=200,
     )
     exam_date: str = Field(
         ...,
@@ -111,13 +111,13 @@ class GenerateReportRequest(BaseModel):
     )
     requesting_doctor: str = Field(
         default="CO",
-        description="Requesting doctor initials",
-        max_length=10,
+        description="Requesting doctor name or initials",
+        max_length=150,
     )
     clinical_history: str = Field(
         default="General.",
         description="Clinical history summary",
-        max_length=500,
+        max_length=2000,
     )
     report_type: ReportTypeEnum = Field(
         default=ReportTypeEnum.ECOGRAFIA_ABDOMINAL,

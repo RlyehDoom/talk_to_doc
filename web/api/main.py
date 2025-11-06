@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import AsyncGenerator
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -94,6 +95,37 @@ app.add_middleware(
 
 
 # Exception handlers
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Handle validation errors with detailed error information.
+
+    Args:
+        request: Request that caused the exception
+        exc: Validation exception raised
+
+    Returns:
+        JSON error response with validation details
+    """
+    errors = exc.errors()
+    logger.error(
+        "Validation error",
+        errors=errors,
+        body=exc.body,
+        path=request.url.path,
+    )
+
+    error_response = ErrorResponse(
+        error="ValidationError",
+        message="Invalid request data",
+        details={"validation_errors": errors},
+    )
+
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=error_response.model_dump(mode='json'),
+    )
 
 
 @app.exception_handler(HTTPException)

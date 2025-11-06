@@ -69,7 +69,6 @@ COPY --from=python-dependencies /usr/local/bin /usr/local/bin
 
 # Copy application code
 COPY src/ ./src/
-COPY templates/ ./templates/
 COPY config/ ./config/
 COPY examples/ ./examples/
 COPY web/api/ ./web/api/
@@ -128,5 +127,9 @@ RUN npm install
 
 WORKDIR /app
 
-# Override command for development (with reload)
-CMD ["python", "-m", "uvicorn", "web.api.main:app", "--host", "0.0.0.0", "--port", "8082", "--reload"]
+# Copy development entrypoint script
+COPY docker-entrypoint-dev.sh /app/
+RUN chmod +x /app/docker-entrypoint-dev.sh
+
+# Override command for development (runs both frontend and backend with hot reload)
+CMD ["/app/docker-entrypoint-dev.sh"]
