@@ -45,10 +45,10 @@ class MedicalReport:
     patient_info: Optional[PatientInfo] = None
     sections: list[ReportSection] = field(default_factory=list)
     conclusions: str = ""
-    professional_name: str = "Ana Bastías Bravo"
+    professional_name: str = "[Nombre Medico]"
     professional_title: str = (
-        "Médico Veterinario, Universidad Santo Tomás.\n"
-        "Diplomado en Imagenología de Pequeños Animales, Universidad de Chile."
+        "Médico Veterinario, [Universidad].\n"
+        "Diplomado en Imagenología de Pequeños Animales, [Universidad]."
     )
     report_date: date = field(default_factory=date.today)
     created_at: datetime = field(default_factory=datetime.now)

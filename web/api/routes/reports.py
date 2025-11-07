@@ -1,7 +1,7 @@
 """Medical report endpoints."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, date
 from pathlib import Path
 from typing import Optional
 
@@ -19,6 +19,7 @@ from src.domain.exceptions import (
     ValidationError,
 )
 from src.domain.value_objects.patient_info import PatientInfo
+from src.domain.value_objects.report_section import create_standard_section
 
 from ..config import api_settings
 from ..dependencies import (
@@ -40,7 +41,7 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 logger = structlog.get_logger()
 
 
-def convert_report_to_response(report: MedicalReport) -> MedicalReportResponse:
+def convert_report_to_response(report: MedicalReport, force_complete: bool = False) -> MedicalReportResponse:
     """Convert domain report entity to API response.
 
     Args:
@@ -69,17 +70,17 @@ def convert_report_to_response(report: MedicalReport) -> MedicalReportResponse:
     ]
 
     # Add sections
-    for section in sorted(report.sections.values(), key=lambda s: s.order):
-        markdown_parts.append(f"### {section.name}")
-        markdown_parts.append(section.content)
-        markdown_parts.append("")
+    for section in sorted(report.sections, key=lambda s: s.order):
+        if section.content:  # Only add sections with content
+            markdown_parts.append(f"### {section.name}")
+            markdown_parts.append(section.content)
+            markdown_parts.append("")
 
     # Add conclusions
     if report.conclusions:
         markdown_parts.append("## Conclusiones")
         markdown_parts.append("")
-        for conclusion in report.conclusions:
-            markdown_parts.append(f"- {conclusion}")
+        markdown_parts.append(report.conclusions)
         markdown_parts.append("")
 
     markdown = "\n".join(markdown_parts)
@@ -94,7 +95,7 @@ def convert_report_to_response(report: MedicalReport) -> MedicalReportResponse:
             age=report.patient_info.age,
             sex=report.patient_info.sex,
             owner_name=report.patient_info.owner_name,
-            exam_date=report.patient_info.exam_date,
+            exam_date=report.patient_info.exam_date.isoformat() if hasattr(report.patient_info.exam_date, 'isoformat') else str(report.patient_info.exam_date),
             requesting_doctor=report.patient_info.requesting_doctor,
             clinical_history=report.patient_info.clinical_history,
         ),
@@ -104,12 +105,12 @@ def convert_report_to_response(report: MedicalReport) -> MedicalReportResponse:
                 content=section.content,
                 order=section.order,
             )
-            for section in sorted(report.sections.values(), key=lambda s: s.order)
+            for section in sorted(report.sections, key=lambda s: s.order)
         ],
-        conclusions=report.conclusions,
-        is_complete=report.is_complete,
-        missing_sections=report.get_missing_sections(),
-        created_at=report.created_at,
+        conclusions=report.conclusions or "",
+        is_complete=True if force_complete else report.is_complete,
+        missing_sections=[] if force_complete else report.get_missing_sections(),
+        created_at=report.created_at.isoformat() if hasattr(report.created_at, 'isoformat') else str(report.created_at),
         markdown=markdown,
     )
 
@@ -119,6 +120,7 @@ async def generate_report(
     request: GenerateReportRequest,
     use_case: GenerateMedicalReportUseCase = Depends(get_generate_report_use_case),
     transcription_repo=Depends(get_transcription_repository),
+    report_repository=Depends(get_report_repository),
 ) -> MedicalReportResponse:
     """Generate a medical report from transcription.
 
@@ -144,6 +146,9 @@ async def generate_report(
     log.info("Received report generation request")
 
     try:
+        # Parse exam_date from string (YYYY-MM-DD) to date object
+        exam_date = datetime.strptime(request.exam_date, "%Y-%m-%d").date()
+
         # Create patient info value object
         patient_info = PatientInfo(
             name=request.patient_name,
@@ -152,13 +157,46 @@ async def generate_report(
             age=request.age,
             sex=request.sex.value,
             owner_name=request.owner_name,
-            exam_date=request.exam_date,
+            exam_date=exam_date,
             requesting_doctor=request.requesting_doctor,
             clinical_history=request.clinical_history,
         )
 
         # Convert report type enum
         report_type = ReportType(request.report_type.value)
+
+        # If sections are provided (user-edited), create report directly
+        if request.sections:
+            log.debug("Creating report with user-provided sections")
+
+            # Create ONLY the sections provided by the user
+            sections = []
+            for section_data in request.sections:
+                section = create_standard_section(
+                    name=section_data["name"],
+                    content=section_data["content"]
+                )
+                sections.append(section)
+
+            # Create report directly
+            report = MedicalReport(
+                report_type=report_type,
+                patient_info=patient_info,
+                sections=sections,
+                conclusions=request.conclusions or "",  # Use user-provided conclusions
+            )
+
+            # Save report
+            await report_repository.save(report)
+
+            log.info(
+                "Report created successfully from user sections",
+                report_id=str(report.id),
+                sections_count=len(sections),
+            )
+
+            # Convert to response and mark as complete (user provided all needed sections)
+            return convert_report_to_response(report, force_complete=True)
 
         # Generate report based on transcription source
         if request.transcription_id:

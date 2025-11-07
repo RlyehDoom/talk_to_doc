@@ -114,11 +114,19 @@ class APISettings(BaseSettings):
         description="Directory containing built frontend static files",
     )
 
-    @field_validator("upload_dir", "frontend_dir")
+    @field_validator("upload_dir")
     @classmethod
-    def ensure_path_exists(cls, v: Path) -> Path:
-        """Ensure directory exists."""
+    def ensure_upload_dir_exists(cls, v: Path) -> Path:
+        """Ensure upload directory exists."""
         v.mkdir(parents=True, exist_ok=True)
+        return v
+
+    @field_validator("frontend_dir")
+    @classmethod
+    def validate_frontend_dir(cls, v: Path) -> Path:
+        """Validate frontend directory (don't create it)."""
+        # Don't auto-create frontend_dir - it should exist from build
+        # If it doesn't exist, the frontend wasn't built properly
         return v
 
     @property

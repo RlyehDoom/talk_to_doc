@@ -80,6 +80,84 @@ python scripts/add_veterinary_term.py --incorrect "prostata" --correct "próstat
 
 **Next Steps**: Start Docker Desktop, run `bash docker-run-web-dev.sh` to test improvements.
 
+### UI/UX Improvements (Nov 2025)
+
+**Feature**: Enhanced user interface with professional DOCX styling, improved navigation, and editable conclusions field.
+
+#### 1. Professional DOCX Report Styling
+**Files Modified**:
+- `src/infrastructure/repositories/in_memory_report_repository.py` - Visual enhancements
+- `src/domain/entities/medical_report.py` - Professional name placeholder
+
+**Improvements**:
+- **Title**: Dark blue color (RGB: 0, 51, 102), larger font (16pt)
+- **Patient Info Table**: Professional blue headers (RGB: 68, 114, 196) with white text
+- **Section Headings**: Colored "Descripción" and "Conclusiones" headers (13pt, dark blue)
+- **Professional Name**: Changed to "[Nombre Medico]" placeholder
+- **Professional Title**: Changed to "[Universidad]" placeholder
+- **Better visual hierarchy**: Improved spacing, colors, and typography
+
+#### 2. Enhanced Navigation Flow
+**Files Modified**:
+- `web/frontend/src/components/Home.tsx` - Navigation logic
+- `web/frontend/src/components/ReportView.tsx` - Action buttons
+- `web/frontend/src/App.tsx` - Header navigation
+
+**New Features**:
+- **"Editar Datos" button**: Returns to patient form without losing transcription
+- **"Nuevo Audio" button**: Resets entire workflow to upload new audio
+- **Working "Inicio" button**: Properly resets state even when already on home page
+
+**User Flow**:
+```
+1. Upload Audio
+2. Auto-transcription
+3. Patient Form (editable data + sections + conclusions)
+4. Generate Report
+5. View Report
+   ├─→ [Editar Datos] → Back to step 3 (keeps transcription)
+   └─→ [Nuevo Audio] → Back to step 1 (full reset)
+```
+
+#### 3. Editable Conclusions Field
+**Files Modified**:
+- `web/frontend/src/components/PatientForm.tsx` - Conclusions input field
+- `web/frontend/src/types/index.ts` - Type definitions
+- `web/api/models.py` - API models
+- `web/api/routes/reports.py` - Backend logic
+- `web/frontend/src/components/ReportView.tsx` - Display logic
+
+**Features**:
+- **Auto-extraction**: Automatically extracts conclusions from transcription (searches for keywords: "conclusión", "diagnóstico", "impresión diagnóstica")
+- **Editable textarea**: 3-row text field in patient form before "Generate Report" button
+- **Optional field**: Can be left empty
+- **Placeholder example**: "Vejiga de contenido normal sin alteraciones evidentes."
+- **Separation**: Conclusions (medical findings) are separate from signature ("Saluda atentamente a usted,")
+
+**DOCX Structure**:
+```
+1. Patient Information (colored table)
+2. Descripción (organ/system sections)
+3. Conclusiones (medical findings - user editable)
+4. Signature:
+   - "Saluda atentamente a usted,"
+   - [Nombre Medico]
+   - Médico Veterinario, [Universidad].
+   - Diplomado en Imagenología de Pequeños Animales, [Universidad].
+   - Fecha informe: DD/MM/YY
+```
+
+#### 4. Section Extraction Improvements
+**File**: `web/frontend/src/utils/extractSections.ts`
+
+**Important**: Only sections mentioned in the transcription are shown. The system does NOT create all 20 standard sections - only the ones actually found in the audio transcription.
+
+**Behavior**:
+- Auto-extracts organ/system descriptions from transcription
+- Shows editable textareas for each found section
+- User can modify content before generating report
+- Empty sections are not included in final report
+
 ---
 
 ## Architecture

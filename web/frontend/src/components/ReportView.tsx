@@ -1,15 +1,19 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
-import { FileText, Download, CheckCircle2, AlertTriangle, User } from 'lucide-react';
-import type { MedicalReportResponse } from '../types';
+import { FileText, Download, CheckCircle2, AlertTriangle, User, Edit2, Save, X, RefreshCw, ArrowLeft } from 'lucide-react';
+import type { MedicalReportResponse, ReportSection } from '../types';
 import { apiClient } from '../services/api';
+
 
 interface ReportViewProps {
   report: MedicalReportResponse;
+  onGoBack: () => void;
+  onReset: () => void;
 }
 
-export const ReportView: React.FC<ReportViewProps> = ({ report }) => {
+export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onReset }) => {
   const [downloading, setDownloading] = React.useState(false);
+  const [editingSections, setEditingSections] = React.useState<{ [key: number]: string }>({});
+  const [editedSections, setEditedSections] = React.useState<ReportSection[]>(report.sections || []);
 
   const handleDownload = async () => {
     try {
@@ -22,6 +26,37 @@ export const ReportView: React.FC<ReportViewProps> = ({ report }) => {
     } finally {
       setDownloading(false);
     }
+  };
+
+  const startEditingSection = (index: number, content: string) => {
+    setEditingSections({ ...editingSections, [index]: content });
+  };
+
+  const saveSection = (index: number) => {
+    const editedContent = editingSections[index];
+    if (editedContent !== undefined) {
+      const updatedSections = [...editedSections];
+      updatedSections[index] = {
+        ...updatedSections[index],
+        content: editedContent,
+      };
+      setEditedSections(updatedSections);
+
+      // Remove from editing state
+      const newEditingState = { ...editingSections };
+      delete newEditingState[index];
+      setEditingSections(newEditingState);
+    }
+  };
+
+  const cancelEdit = (index: number) => {
+    const newEditingState = { ...editingSections };
+    delete newEditingState[index];
+    setEditingSections(newEditingState);
+  };
+
+  const updateEditingContent = (index: number, content: string) => {
+    setEditingSections({ ...editingSections, [index]: content });
   };
 
   return (
@@ -113,73 +148,108 @@ export const ReportView: React.FC<ReportViewProps> = ({ report }) => {
         </div>
       </div>
 
-      {/* Report Content (Markdown) */}
-      <div className="p-6">
-        <div className="prose prose-sm md:prose-base max-w-none">
-          <ReactMarkdown
-            components={{
-              h1: ({ children }) => (
-                <h1 className="text-3xl font-bold text-gray-900 mb-4 pb-2 border-b-2 border-medical">
-                  {children}
-                </h1>
-              ),
-              h2: ({ children }) => (
-                <h2 className="text-2xl font-bold text-gray-900 mt-6 mb-3">
-                  {children}
-                </h2>
-              ),
-              h3: ({ children }) => (
-                <h3 className="text-xl font-semibold text-gray-800 mt-4 mb-2">
-                  {children}
-                </h3>
-              ),
-              p: ({ children }) => (
-                <p className="text-gray-700 leading-relaxed mb-3">{children}</p>
-              ),
-              ul: ({ children }) => (
-                <ul className="list-disc list-inside space-y-1 mb-3 text-gray-700">
-                  {children}
-                </ul>
-              ),
-              li: ({ children }) => (
-                <li className="ml-4">{children}</li>
-              ),
-              strong: ({ children }) => (
-                <strong className="font-semibold text-gray-900">
-                  {children}
-                </strong>
-              ),
-            }}
-          >
-            {report.markdown}
-          </ReactMarkdown>
+      {/* Description Section - Shows all sections with content */}
+      {editedSections && editedSections.length > 0 && (
+        <div className="p-6 border-b">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Descripción:</h3>
+          <div className="space-y-4">
+            {editedSections
+              .filter(section => section.content && section.content.trim().length > 0)
+              .sort((a, b) => a.order - b.order)
+              .map((section, index) => {
+                const isEditing = editingSections[index] !== undefined;
+                return (
+                  <div key={index} className="group relative">
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-gray-900">{section.name}:</span>
+                          <div className="flex space-x-2">
+                            <button
+                              onClick={() => saveSection(index)}
+                              className="flex items-center space-x-1 px-3 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+                            >
+                              <Save className="w-4 h-4" />
+                              <span>Guardar</span>
+                            </button>
+                            <button
+                              onClick={() => cancelEdit(index)}
+                              className="flex items-center space-x-1 px-3 py-1 text-sm bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                              <span>Cancelar</span>
+                            </button>
+                          </div>
+                        </div>
+                        <textarea
+                          value={editingSections[index]}
+                          onChange={(e) => updateEditingContent(index, e.target.value)}
+                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent text-gray-700 leading-relaxed"
+                          rows={3}
+                          autoFocus
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between">
+                        <div className="text-gray-700 leading-relaxed flex-1">
+                          <span className="font-bold text-gray-900">{section.name}:</span>{' '}
+                          <span>{section.content}</span>
+                        </div>
+                        <button
+                          onClick={() => startEditingSection(index, section.content)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity ml-2 p-2 text-medical hover:bg-blue-50 rounded"
+                          title="Editar sección"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Conclusions */}
-      {report.conclusions && report.conclusions.length > 0 && (
+      {report.conclusions && report.conclusions.trim().length > 0 && (
         <div className="px-6 pb-6">
           <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r">
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Conclusiones
             </h3>
-            <ul className="space-y-2">
-              {report.conclusions.map((conclusion, index) => (
-                <li key={index} className="flex items-start space-x-2">
-                  <span className="text-yellow-600 mt-1">•</span>
-                  <span className="text-gray-800">{conclusion}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="text-gray-800 leading-relaxed whitespace-pre-wrap">
+              {report.conclusions}
+            </p>
           </div>
         </div>
       )}
 
       {/* Footer */}
-      <div className="px-6 pb-6">
+      <div className="px-6 pb-6 space-y-4">
         <div className="text-xs text-gray-500 space-y-1">
           <p>Generado: {new Date(report.created_at).toLocaleString('es-ES')}</p>
           <p>ID de informe: {report.id}</p>
+        </div>
+
+        {/* Navigation Buttons */}
+        <div className="pt-4 border-t">
+          <div className="flex flex-col md:flex-row gap-3">
+            <button
+              onClick={onGoBack}
+              className="flex items-center justify-center space-x-2 px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="font-medium">Editar Datos</span>
+            </button>
+            <button
+              onClick={onReset}
+              className="flex items-center justify-center space-x-2 px-6 py-3 bg-medical text-white rounded-lg hover:bg-medical-dark transition-colors"
+            >
+              <RefreshCw className="w-5 h-5" />
+              <span className="font-medium">Nuevo Audio</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

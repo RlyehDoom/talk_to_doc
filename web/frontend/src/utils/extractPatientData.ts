@@ -72,7 +72,7 @@ const extractBreed = (text: string): string | undefined => {
 
   // Pattern 1: "raza/rasa [breed]" (most explicit and direct)
   // Matches: "raza mestiza", "rasa labrador", etc.
-  const breedMatch1 = lowerText.match(/\bras[az]\s+([a-záéíóúñ]+)/i);
+  const breedMatch1 = lowerText.match(/\bra[sz]a\s+([a-záéíóúñ]+)/i);
   if (breedMatch1) {
     const breed = breedMatch1[1].trim();
     // Filter out words that follow "raza" but aren't breed names
@@ -85,7 +85,7 @@ const extractBreed = (text: string): string | undefined => {
 
   // Pattern 2: After species mention, capture word before "edad" or "sexo"
   // Example: "pesicanina, raza mestiza, edad" or "canino mestiza edad"
-  const breedMatch2 = lowerText.match(/(?:canin[oa]|felin[oa]|equin[oa]|bovin[oa])[^,]*,\s*(?:ras[az]\s+)?([a-záéíóúñ]+)(?:\s+|\s*,\s*)(?:edad|sexo)/i);
+  const breedMatch2 = lowerText.match(/(?:canin[oa]|felin[oa]|equin[oa]|bovin[oa])[^,]*,\s*(?:ra[sz]a\s+)?([a-záéíóúñ]+)(?:\s+|\s*,\s*)(?:edad|sexo)/i);
   if (breedMatch2) {
     const breed = breedMatch2[1].trim();
     // Filter out common words that aren't breeds
@@ -238,7 +238,7 @@ const extractOwnerName = (text: string): string | undefined => {
  * Extract exam date from transcription
  * Looks for date patterns in Spanish format
  */
-const extractExamDate = (text: string): string | undefined => {
+const extractExamDate = (text: string): string => {
   const lowerText = text.toLowerCase();
 
   // Pattern: "fecha de [day] de [month] de [year]" or "[day] de [month] de [year]"
@@ -261,7 +261,9 @@ const extractExamDate = (text: string): string | undefined => {
     }
   }
 
-  return undefined;
+  // If no date found in transcription, return today's date
+  console.log('📅 No exam date found in transcription, using current date');
+  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
 };
 
 /**

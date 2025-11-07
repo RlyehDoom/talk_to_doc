@@ -77,7 +77,7 @@ export interface MedicalReportResponse {
   report_type: string;
   patient_info: PatientInfo;
   sections: ReportSection[];
-  conclusions: string[];
+  conclusions: string;
   is_complete: boolean;
   missing_sections: string[];
   created_at: string;
@@ -97,6 +97,12 @@ export interface GenerateReportRequest {
   requesting_doctor?: string;
   clinical_history?: string;
   report_type?: ReportType;
+  sections?: Array<{
+    name: string;
+    content: string;
+    order: number;
+  }>;
+  conclusions?: string;
 }
 
 export interface ErrorResponse {

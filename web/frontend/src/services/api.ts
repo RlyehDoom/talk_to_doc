@@ -161,6 +161,73 @@ class APIClient {
   async deleteUploadedFile(fileId: string): Promise<void> {
     await this.client.delete(`/upload/${fileId}`);
   }
+
+  /**
+   * Get all veterinary word corrections
+   */
+  async getVeterinaryWords(): Promise<Record<string, Record<string, string>>> {
+    const response = await this.client.get('/veterinary-terms/words');
+    return response.data;
+  }
+
+  /**
+   * Get all veterinary phrase patterns
+   */
+  async getVeterinaryPatterns(): Promise<Record<string, any>> {
+    const response = await this.client.get('/veterinary-terms/patterns');
+    return response.data;
+  }
+
+  /**
+   * Get veterinary terms statistics
+   */
+  async getVeterinaryStats(): Promise<any> {
+    const response = await this.client.get('/veterinary-terms/stats');
+    return response.data;
+  }
+
+  /**
+   * Add a new word correction
+   */
+  async addVeterinaryWord(correction: {
+    incorrect: string;
+    correct: string;
+    category: string;
+  }): Promise<any> {
+    const response = await this.client.post('/veterinary-terms/words', correction);
+    return response.data;
+  }
+
+  /**
+   * Delete a word correction
+   */
+  async deleteVeterinaryWord(category: string, incorrectTerm: string): Promise<any> {
+    const response = await this.client.delete(
+      `/veterinary-terms/words/${category}/${incorrectTerm}`
+    );
+    return response.data;
+  }
+
+  /**
+   * Add a new phrase pattern
+   */
+  async addVeterinaryPattern(pattern: {
+    name: string;
+    pattern: string;
+    replacement: string;
+    description: string;
+  }): Promise<any> {
+    const response = await this.client.post('/veterinary-terms/patterns', pattern);
+    return response.data;
+  }
+
+  /**
+   * Delete a phrase pattern
+   */
+  async deleteVeterinaryPattern(patternName: string): Promise<any> {
+    const response = await this.client.delete(`/veterinary-terms/patterns/${patternName}`);
+    return response.data;
+  }
 }
 
 // Export singleton instance

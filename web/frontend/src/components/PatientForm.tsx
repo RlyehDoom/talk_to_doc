@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { User, Calendar } from 'lucide-react';
+import { User, Calendar, FileText } from 'lucide-react';
 import type { GenerateReportRequest } from '../types';
 import { Species as SpeciesEnum, Sex as SexEnum, ReportType as ReportTypeEnum } from '../types';
 import { extractPatientData } from '../utils/extractPatientData';
+import { extractSections, type ExtractedSection } from '../utils/extractSections';
 
 interface PatientFormProps {
   transcriptionId?: string;
@@ -30,12 +31,32 @@ export const PatientForm: React.FC<PatientFormProps> = ({
     requesting_doctor: 'CO',
     clinical_history: 'General.',
     report_type: ReportTypeEnum.ECOGRAFIA_ABDOMINAL,
+    conclusions: '',
   });
+
+  const [sections, setSections] = useState<ExtractedSection[]>([]);
+
+  // Extract conclusions from transcription
+  const extractConclusions = (text: string): string => {
+    if (!text) return '';
+
+    // Look for conclusion keywords in Spanish
+    const conclusionPattern = /(?:conclusi[oó]n|conclusiones|diagn[oó]stico|impresi[oó]n diagn[oó]stica)[:\s]+(.+?)(?=\.|$)/i;
+    const match = text.match(conclusionPattern);
+
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+
+    return '';
+  };
 
   // Auto-fill form fields when transcription text is available
   useEffect(() => {
     if (transcriptionText) {
       const extractedData = extractPatientData(transcriptionText);
+      const extractedSections = extractSections(transcriptionText);
+      const extractedConclusions = extractConclusions(transcriptionText);
 
       setFormData((prev) => ({
         ...prev,
@@ -50,7 +71,10 @@ export const PatientForm: React.FC<PatientFormProps> = ({
         ...(extractedData.owner_name && { owner_name: extractedData.owner_name }),
         ...(extractedData.exam_date && { exam_date: extractedData.exam_date }),
         ...(extractedData.requesting_doctor && { requesting_doctor: extractedData.requesting_doctor }),
+        ...(extractedConclusions && { conclusions: extractedConclusions }),
       }));
+
+      setSections(extractedSections);
     }
   }, [transcriptionText, transcriptionId]);
 
@@ -59,6 +83,14 @@ export const PatientForm: React.FC<PatientFormProps> = ({
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSectionChange = (index: number, newContent: string) => {
+    setSections((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], content: newContent };
+      return updated;
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -70,7 +102,17 @@ export const PatientForm: React.FC<PatientFormProps> = ({
       return;
     }
 
-    onSubmit(formData as GenerateReportRequest);
+    // Include sections in the request
+    const requestData = {
+      ...formData,
+      sections: sections.map(s => ({
+        name: s.name,
+        content: s.content,
+        order: s.order,
+      })),
+    };
+
+    onSubmit(requestData as GenerateReportRequest);
   };
 
   return (
@@ -266,6 +308,60 @@ export const PatientForm: React.FC<PatientFormProps> = ({
               placeholder="Ej: General."
             />
           </div>
+        </div>
+
+        {/* Description Section - Editable Sections */}
+        {sections.length > 0 && (
+          <div className="pt-6 border-t mt-6">
+            <div className="flex items-center space-x-2 mb-4">
+              <FileText className="w-5 h-5 text-medical" />
+              <h3 className="text-lg font-semibold text-gray-900">
+                Descripción del Informe
+              </h3>
+            </div>
+            <p className="text-sm text-gray-600 mb-4">
+              Revise y edite las secciones extraídas de la transcripción antes de generar el informe.
+            </p>
+            <div className="space-y-4 bg-gray-50 p-4 rounded-lg">
+              {sections.map((section, index) => (
+                <div key={index} className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-900">
+                    {section.name}:
+                  </label>
+                  <textarea
+                    value={section.content}
+                    onChange={(e) => handleSectionChange(index, e.target.value)}
+                    disabled={disabled}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-medical disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-700 leading-relaxed"
+                    rows={2}
+                    placeholder={`Descripción de ${section.name}`}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Conclusions Section */}
+        <div className="pt-6 border-t">
+          <div className="flex items-center space-x-2 mb-4">
+            <FileText className="w-5 h-5 text-medical" />
+            <h3 className="text-lg font-semibold text-gray-900">
+              Conclusiones
+            </h3>
+          </div>
+          <p className="text-sm text-gray-600 mb-4">
+            Escriba las conclusiones del examen médico. Este campo es opcional.
+          </p>
+          <textarea
+            name="conclusions"
+            value={formData.conclusions || ''}
+            onChange={handleChange}
+            disabled={disabled}
+            placeholder="Ejemplo: Vejiga de contenido normal sin alteraciones evidentes."
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent resize-y disabled:bg-gray-100 disabled:cursor-not-allowed"
+            rows={3}
+          />
         </div>
 
         {/* Submit Button */}

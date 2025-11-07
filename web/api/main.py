@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import api_settings
 from .dependencies import initialize_logging
 from .models import ErrorResponse
-from .routes import health, reports, transcription, upload
+from .routes import health, reports, transcription, upload, veterinary_terms
 
 logger = structlog.get_logger()
 
@@ -193,6 +193,7 @@ app.include_router(health.router, prefix=api_settings.api_prefix)
 app.include_router(upload.router, prefix=api_settings.api_prefix)
 app.include_router(transcription.router, prefix=api_settings.api_prefix)
 app.include_router(reports.router, prefix=api_settings.api_prefix)
+app.include_router(veterinary_terms.router, prefix=api_settings.api_prefix)
 
 
 # Serve static files and SPA

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -123,6 +123,14 @@ class GenerateReportRequest(BaseModel):
         default=ReportTypeEnum.ECOGRAFIA_ABDOMINAL,
         description="Type of report to generate",
     )
+    sections: Optional[list[dict[str, Any]]] = Field(
+        default=None,
+        description="Pre-extracted sections with user edits (optional)",
+    )
+    conclusions: Optional[str] = Field(
+        default=None,
+        description="Medical conclusions from the exam",
+    )
 
     @field_validator("transcription_id", "transcription_text")
     @classmethod
@@ -228,7 +236,7 @@ class MedicalReportResponse(BaseModel):
     report_type: str = Field(..., description="Type of report")
     patient_info: PatientInfoResponse = Field(..., description="Patient information")
     sections: List[ReportSection] = Field(..., description="Report sections")
-    conclusions: List[str] = Field(default_factory=list, description="Medical conclusions")
+    conclusions: str = Field(default="", description="Medical conclusions")
     is_complete: bool = Field(..., description="Whether report is complete")
     missing_sections: List[str] = Field(
         default_factory=list,

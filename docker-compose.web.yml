@@ -48,7 +48,7 @@ services:
     networks:
       - talk-to-doc-network
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health').read()"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/api/health').read()"]
       interval: 30s
       timeout: 10s
       retries: 3

@@ -6,8 +6,10 @@ from uuid import UUID
 
 import structlog
 from docx import Document
-from docx.shared import Pt, Inches
+from docx.shared import Pt, Inches, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 
 from ...domain.entities.medical_report import MedicalReport, ReportType
 from ...domain.exceptions import RepositoryError, EntityNotFoundError
@@ -194,52 +196,120 @@ class InMemoryReportRepository(ReportRepository):
             font.name = "Arial"
             font.size = Pt(11)
 
-            # Add title
+            # Add title with professional styling
             title = doc.add_paragraph()
             title.alignment = WD_ALIGN_PARAGRAPH.CENTER
             title_run = title.add_run("INFORME ECOGRÁFICO")
             title_run.bold = True
-            title_run.font.size = Pt(14)
+            title_run.font.size = Pt(16)
+            title_run.font.color.rgb = RGBColor(0, 51, 102)  # Dark blue
 
             doc.add_paragraph()  # Spacing
 
-            # Add patient information table
+            # Add patient information table with professional styling
             if report.patient_info:
                 table = doc.add_table(rows=4, cols=11)
                 table.style = "Table Grid"
 
+                # Define colors
+                header_color = (68, 114, 196)  # Professional blue for headers
+                light_gray = (242, 242, 242)  # Light gray for alternating rows
+
                 # Row 1: Name, Species, Breed
-                self._set_cell_text(table.cell(0, 0), "Nombre:", bold=True)
+                name_header = table.cell(0, 0)
+                self._set_cell_text(name_header, "Nombre:", bold=True)
+                self._set_cell_background(name_header, header_color)
+                for paragraph in name_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)  # White text
+
                 self._merge_and_set(table, 0, 3, report.patient_info.name)
-                self._set_cell_text(table.cell(0, 5), "Especie:", bold=True)
-                self._merge_and_set(table, 0, 7, report.patient_info.species.value)
-                self._set_cell_text(table.cell(0, 9), "Raza:", bold=True)
+
+                species_header = table.cell(0, 5)
+                self._set_cell_text(species_header, "Especie:", bold=True)
+                self._set_cell_background(species_header, header_color)
+                for paragraph in species_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
+                species_value = report.patient_info.species.value if hasattr(report.patient_info.species, 'value') else str(report.patient_info.species)
+                self._merge_and_set(table, 0, 7, species_value)
+
+                breed_header = table.cell(0, 9)
+                self._set_cell_text(breed_header, "Raza:", bold=True)
+                self._set_cell_background(breed_header, header_color)
+                for paragraph in breed_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._set_cell_text(table.cell(0, 10), report.patient_info.breed)
 
                 # Row 2: Age, Sex, Exam Date
-                self._set_cell_text(table.cell(1, 0), "Edad:", bold=True)
+                age_header = table.cell(1, 0)
+                self._set_cell_text(age_header, "Edad:", bold=True)
+                self._set_cell_background(age_header, header_color)
+                for paragraph in age_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._merge_and_set(table, 1, 1, report.patient_info.age, cols=4)
-                self._set_cell_text(table.cell(1, 5), "Sexo:", bold=True)
-                self._merge_and_set(table, 1, 6, report.patient_info.sex.value, cols=3)
-                self._set_cell_text(table.cell(1, 9), "Fecha ex:", bold=True)
+
+                sex_header = table.cell(1, 5)
+                self._set_cell_text(sex_header, "Sexo:", bold=True)
+                self._set_cell_background(sex_header, header_color)
+                for paragraph in sex_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
+                sex_value = report.patient_info.sex.value if hasattr(report.patient_info.sex, 'value') else str(report.patient_info.sex)
+                self._merge_and_set(table, 1, 6, sex_value, cols=3)
+
+                date_header = table.cell(1, 9)
+                self._set_cell_text(date_header, "Fecha ex:", bold=True)
+                self._set_cell_background(date_header, header_color)
+                for paragraph in date_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._set_cell_text(table.cell(1, 10), report.patient_info.formatted_exam_date)
 
                 # Row 3: Owner, Doctor
-                self._set_cell_text(table.cell(2, 0), "Propietario:", bold=True)
+                owner_header = table.cell(2, 0)
+                self._set_cell_text(owner_header, "Propietario:", bold=True)
+                self._set_cell_background(owner_header, header_color)
+                for paragraph in owner_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._merge_and_set(table, 2, 1, report.patient_info.owner_name, cols=5)
-                self._set_cell_text(table.cell(2, 6), "Dr. Solicitante:", bold=True)
+
+                doctor_header = table.cell(2, 6)
+                self._set_cell_text(doctor_header, "Dr. Solicitante:", bold=True)
+                self._set_cell_background(doctor_header, header_color)
+                for paragraph in doctor_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._merge_and_set(table, 2, 7, report.patient_info.requesting_doctor, cols=4)
 
                 # Row 4: Clinical History
-                self._set_cell_text(table.cell(3, 0), "Antecedentes:", bold=True)
+                history_header = table.cell(3, 0)
+                self._set_cell_text(history_header, "Antecedentes:", bold=True)
+                self._set_cell_background(history_header, header_color)
+                for paragraph in history_header.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.color.rgb = RGBColor(255, 255, 255)
+
                 self._merge_and_set(table, 3, 1, report.patient_info.clinical_history, cols=10)
 
             doc.add_paragraph()  # Spacing
 
-            # Add description section
+            # Add description section with styling
             desc_heading = doc.add_paragraph()
             desc_heading_run = desc_heading.add_run("Descripción:")
             desc_heading_run.bold = True
+            desc_heading_run.font.size = Pt(13)
+            desc_heading_run.font.color.rgb = RGBColor(0, 51, 102)  # Dark blue
 
             # Add sections
             for section in report.sections:
@@ -251,11 +321,13 @@ class InMemoryReportRepository(ReportRepository):
 
             doc.add_paragraph()  # Spacing
 
-            # Add conclusions
+            # Add conclusions with styling
             if report.conclusions:
                 conclusions_heading = doc.add_paragraph()
                 conclusions_run = conclusions_heading.add_run("Conclusiones:")
                 conclusions_run.bold = True
+                conclusions_run.font.size = Pt(13)
+                conclusions_run.font.color.rgb = RGBColor(0, 51, 102)  # Dark blue
 
                 conclusions_para = doc.add_paragraph(report.conclusions)
 
@@ -288,6 +360,17 @@ class InMemoryReportRepository(ReportRepository):
             for paragraph in cell.paragraphs:
                 for run in paragraph.runs:
                     run.bold = True
+
+    def _set_cell_background(self, cell, color_rgb: tuple) -> None:
+        """Set cell background color.
+
+        Args:
+            cell: Table cell
+            color_rgb: RGB color tuple (r, g, b) with values 0-255
+        """
+        shading_elm = OxmlElement('w:shd')
+        shading_elm.set(qn('w:fill'), '{:02x}{:02x}{:02x}'.format(*color_rgb))
+        cell._element.get_or_add_tcPr().append(shading_elm)
 
     def _merge_and_set(self, table, row: int, start_col: int, text: str, cols: int = 1) -> None:
         """Merge cells and set text."""
