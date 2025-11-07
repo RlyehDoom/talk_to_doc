@@ -80,6 +80,7 @@ app = FastAPI(
     docs_url="/docs" if api_settings.enable_docs else None,
     redoc_url="/redoc" if api_settings.enable_docs else None,
     lifespan=lifespan,
+    root_path=api_settings.root_path,  # For reverse proxy support (e.g., Nginx)
 )
 
 # Add CORS middleware

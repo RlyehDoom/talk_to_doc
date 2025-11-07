@@ -32,6 +32,15 @@ services:
       - API_ENABLE_DOCS=${API_ENABLE_DOCS:-true}
 
       # ============================================================
+      # Reverse Proxy Configuration (Nginx)
+      # ============================================================
+      # When deploying behind Nginx with location /talk-to-doc/
+      # Set API_ROOT_PATH=/talk-to-doc
+      # This tells FastAPI that all routes are prefixed with /talk-to-doc
+      # Final routes will be: /talk-to-doc/api/health, /talk-to-doc/api/upload, etc.
+      - API_ROOT_PATH=${API_ROOT_PATH:-}
+
+      # ============================================================
       # File Upload Configuration
       # ============================================================
       - API_UPLOAD_DIR=/app/data/uploads

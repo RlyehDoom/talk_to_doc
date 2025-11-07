@@ -114,6 +114,12 @@ class APISettings(BaseSettings):
         description="Directory containing built frontend static files",
     )
 
+    # Reverse Proxy Configuration (for production deployment behind Nginx)
+    root_path: str = Field(
+        default="",
+        description="Root path for the application (e.g., '/talk-to-doc' for reverse proxy)",
+    )
+
     @field_validator("upload_dir")
     @classmethod
     def ensure_upload_dir_exists(cls, v: Path) -> Path:
