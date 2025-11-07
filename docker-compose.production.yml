@@ -1,0 +1,97 @@
+version: '3.8'
+
+# Talk to Doc - Production Deployment Configuration
+# This docker-compose uses the pre-built image from Docker Hub
+# For development, use docker-compose.web.yml instead
+
+services:
+  talk-to-doc:
+    image: rlyehdoom/talk-to-doc-web:latest
+    container_name: talk-to-doc
+    restart: unless-stopped
+
+    environment:
+      # ============================================================
+      # Whisper AI Configuration
+      # ============================================================
+      # Model size: tiny, base, small, medium, large, large-v2, large-v3
+      # Recommendation:
+      #   - tiny/base: Fast but lower accuracy (60-70%)
+      #   - medium: Good balance (93-97% accuracy)
+      #   - large: Best accuracy but slow
+      - WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE:-base}
+      - WHISPER_DEVICE=${WHISPER_DEVICE:-cpu}
+      - WHISPER_LANGUAGE=${WHISPER_LANGUAGE:-es}
+      - ENABLE_GPU=${ENABLE_GPU:-false}
+
+      # ============================================================
+      # API Configuration
+      # ============================================================
+      - API_HOST=0.0.0.0
+      - API_PORT=8082
+      - API_ENABLE_DOCS=${API_ENABLE_DOCS:-true}
+
+      # ============================================================
+      # File Upload Configuration
+      # ============================================================
+      - API_UPLOAD_DIR=/app/data/uploads
+      - API_MAX_UPLOAD_SIZE_MB=${MAX_UPLOAD_SIZE_MB:-100}
+
+      # ============================================================
+      # CORS Configuration
+      # ============================================================
+      # IMPORTANT: Update this with your actual domain in production!
+      # Example: CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+      - API_CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8082,http://localhost:3000}
+
+      # ============================================================
+      # Logging Configuration
+      # ============================================================
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=json
+
+    ports:
+      # Map host port to container port
+      # Change HOST_PORT in .env to use a different port
+      - "${HOST_PORT:-8082}:8082"
+
+    volumes:
+      # ============================================================
+      # Persistent Data Volumes
+      # ============================================================
+      # Uploaded audio files and generated reports
+      - ./data:/app/data
+
+      # Application logs
+      - ./logs:/app/logs
+
+      # Whisper model cache (downloads once, persists between restarts)
+      - whisper-cache:/app/cache
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/api/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    # Resource limits (optional - adjust based on your server)
+    # Uncomment and modify if you want to limit resource usage
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '2.0'
+    #       memory: 4G
+    #     reservations:
+    #       cpus: '1.0'
+    #       memory: 2G
+
+volumes:
+  whisper-cache:
+    name: talk-to-doc-whisper-cache
+
+# Networks (optional)
+# Uncomment if you want to use a custom network
+# networks:
+#   talk-to-doc-network:
+#     driver: bridge

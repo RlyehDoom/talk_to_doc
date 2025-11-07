@@ -38,14 +38,92 @@ bash docker-run.sh
 bash docker-logs.sh
 ```
 
-**Web Application:**
+**Web Application (Development):**
+```bash
+# Build and run
+bash docker-build-web.sh
+bash docker-run-web-dev.sh
+
+# Access at http://localhost:3001 (frontend)
+# Backend at http://localhost:8082
+# API docs at http://localhost:8082/docs
+```
+
+**Web Application (Production):**
 ```bash
 # Build and run
 bash docker-build-web.sh
 bash docker-run-web.sh
 
-# Access at http://localhost:8080
-# API docs at http://localhost:8080/docs
+# Access at http://localhost:8082
+# API docs at http://localhost:8082/docs
+```
+
+## Production Deployment
+
+### Deploy to Remote Linux Server
+
+Deploy Talk to Doc to a production Linux server with **full automated installation** including Docker, Nginx, and firewall configuration.
+
+**🚀 One-Line Installation (Recommended):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/install-production.sh | sudo bash
+```
+
+**What the installer does:**
+- ✅ Detects OS (Ubuntu, Debian, CentOS, RHEL)
+- ✅ Installs Docker and Docker Compose (if not present)
+- ✅ Installs and configures Nginx as reverse proxy
+- ✅ Pulls the latest Docker image from Docker Hub
+- ✅ Configures the application to run at `/talk-to-doc` path
+- ✅ Sets up automatic CORS for the server
+- ✅ Configures firewall rules (UFW/firewalld)
+- ✅ Creates systemd service with auto-restart
+- ✅ Runs health checks to verify installation
+
+**Access after installation:**
+```
+http://YOUR_SERVER_IP/talk-to-doc
+```
+
+**Manual Install:**
+
+If you prefer manual installation or need more control:
+
+```bash
+# Create directory
+sudo mkdir -p /opt/talk-to-doc && cd /opt/talk-to-doc
+
+# Download docker-compose
+sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/docker-compose.production.yml -o docker-compose.yml
+
+# Download environment config
+sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/.env.production -o .env
+
+# Edit configuration
+sudo nano .env  # Update CORS_ORIGINS with your domain
+
+# Start service
+sudo docker compose up -d
+```
+
+**📖 Complete installation guide:** See [INSTALLATION.md](INSTALLATION.md) for detailed instructions including HTTPS setup, custom domains, and troubleshooting.
+
+### Publish to Docker Hub
+
+If you want to publish your own version to Docker Hub:
+
+```bash
+# Set your Docker Hub username
+export DOCKER_USERNAME=your-dockerhub-username
+
+# Build and publish
+bash docker-publish.sh
+
+# Or manually
+docker build -f Dockerfile.web -t $DOCKER_USERNAME/talk-to-doc-web:latest --target production .
+docker login
+docker push $DOCKER_USERNAME/talk-to-doc-web:latest
 ```
 
 **Development mode (with hot reload):**
