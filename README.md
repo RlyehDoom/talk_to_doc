@@ -67,7 +67,7 @@ Deploy Talk to Doc to a production Linux server with **full automated installati
 
 **🚀 One-Line Installation (Recommended):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/install-production.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/install-production.sh | sudo bash
 ```
 
 **What the installer does:**
@@ -95,10 +95,10 @@ If you prefer manual installation or need more control:
 sudo mkdir -p /opt/talk-to-doc && cd /opt/talk-to-doc
 
 # Download docker-compose
-sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/docker-compose.production.yml -o docker-compose.yml
+sudo curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/docker-compose.production.yml -o docker-compose.yml
 
 # Download environment config
-sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/.env.production -o .env
+sudo curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/.env.production -o .env
 
 # Edit configuration
 sudo nano .env  # Update CORS_ORIGINS with your domain

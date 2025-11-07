@@ -18,14 +18,14 @@ The automated installation script is **fully autonomous** and handles everything
 ### Option 1: One-Line Install (Recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/install-production.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/install-production.sh | sudo bash
 ```
 
 ### Option 2: Download and Install
 
 ```bash
 # Download installation script
-wget https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/install-production.sh
+wget https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/install-production.sh
 
 # Make executable
 chmod +x install-production.sh
@@ -147,11 +147,11 @@ sudo mkdir -p logs
 
 ```bash
 # Download docker-compose.yml
-sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/docker-compose.production.yml \
+sudo curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/docker-compose.production.yml \
   -o docker-compose.yml
 
 # Download environment template
-sudo curl -fsSL https://raw.githubusercontent.com/rlyehdoom/talk-to-doc/main/.env.production \
+sudo curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/.env.production \
   -o .env
 ```
 
@@ -473,7 +473,7 @@ sudo systemctl reload nginx
 ## Getting Help
 
 - **Documentation**: See `CLAUDE.md` and `README.md`
-- **Issues**: https://github.com/rlyehdoom/talk-to-doc/issues
+- **Issues**: https://github.com/RlyehDoom/talk_to_doc/issues
 - **Logs**: Check `/opt/talk-to-doc/logs/`
 
 ---

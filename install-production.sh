@@ -18,6 +18,7 @@ APP_DIR="${APP_DIR:-/opt/talk-to-doc}"
 DOCKER_COMPOSE_VERSION="v2.20.0"
 NGINX_CONFIG_FILE="/etc/nginx/sites-available/talk-to-doc"
 NGINX_ENABLED_FILE="/etc/nginx/sites-enabled/talk-to-doc"
+GITHUB_REPO="RlyehDoom/talk_to_doc"
 
 echo -e "${BLUE}"
 echo "========================================"
