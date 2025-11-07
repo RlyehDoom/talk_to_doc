@@ -178,6 +178,10 @@ services:
       - API_PORT=8082
       - API_ENABLE_DOCS=${API_ENABLE_DOCS:-true}
 
+      # Reverse Proxy Configuration (Nginx)
+      # Set to /talk-to-doc for production deployment behind Nginx
+      - API_ROOT_PATH=${API_ROOT_PATH:-/talk-to-doc}
+
       # File Upload
       - API_UPLOAD_DIR=/app/data/uploads
       - API_MAX_UPLOAD_SIZE_MB=${MAX_UPLOAD_SIZE_MB:-100}
@@ -215,6 +219,10 @@ cat > "$APP_DIR/.env" << EOF
 # Talk to Doc - Production Configuration
 # Edit this file to customize your installation
 
+# Reverse Proxy Configuration
+# Set this to match your Nginx location path
+API_ROOT_PATH=/talk-to-doc
+
 # Whisper AI Configuration
 # Model size: tiny, base, small, medium, large
 # Larger models = better accuracy but slower processing
@@ -229,7 +237,7 @@ MAX_UPLOAD_SIZE_MB=100
 
 # CORS Origins (comma-separated)
 # Configured for Nginx proxy at /talk-to-doc
-CORS_ORIGINS=http://localhost,http://127.0.0.1,http://${SERVER_IP},http://${SERVER_HOSTNAME}
+CORS_ORIGINS=http://localhost,http://127.0.0.1,http://${SERVER_IP},http://${SERVER_HOSTNAME},http://${SERVER_IP}/talk-to-doc,http://${SERVER_HOSTNAME}/talk-to-doc
 
 # API Documentation
 API_ENABLE_DOCS=true
@@ -286,22 +294,20 @@ cat > "$NGINX_CONFIG_FILE" << 'NGINX_EOF'
 # Add this line inside your server { } block:
 #   include /opt/talk-to-doc/nginx-locations.conf;
 #
-# Or copy the location blocks below into your existing configuration
+# Or copy the location block below into your existing configuration
 # ============================================================================
 
 # Maximum upload size for audio files (add to server block if not present)
 client_max_body_size 100M;
 
-# API endpoints - /talk-to-doc-api
-# Used by frontend for AJAX calls
-location /talk-to-doc-api/ {
-    # Rewrite /talk-to-doc-api/ to /api/ when proxying to container
-    rewrite ^/talk-to-doc-api/(.*)$ /api/$1 break;
-
+# Talk to Doc Application (Frontend + API)
+# Serves both the React frontend and FastAPI backend
+# API endpoints will be available at: /talk-to-doc/api/*
+location /talk-to-doc/ {
     # Proxy to Docker container (localhost only)
-    proxy_pass http://127.0.0.1:8082;
+    proxy_pass http://127.0.0.1:8082/;
 
-    # Proxy headers
+    # Essential proxy headers
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection 'upgrade';
@@ -320,40 +326,6 @@ location /talk-to-doc-api/ {
     # Buffer settings for large uploads
     proxy_buffering off;
     proxy_request_buffering off;
-}
-
-# Frontend application - /talk-to-doc
-location /talk-to-doc {
-    # Remove /talk-to-doc prefix when proxying to get root static files
-    rewrite ^/talk-to-doc(/.*)$ $1 break;
-    rewrite ^/talk-to-doc$ / break;
-
-    # Proxy to Docker container
-    proxy_pass http://127.0.0.1:8082;
-
-    # Proxy headers
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection 'upgrade';
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_cache_bypass $http_upgrade;
-
-    # Timeouts
-    proxy_connect_timeout 600s;
-    proxy_send_timeout 600s;
-    proxy_read_timeout 600s;
-    send_timeout 600s;
-}
-
-# Health check endpoint (optional, for monitoring)
-location /talk-to-doc-health {
-    rewrite ^/talk-to-doc-health$ /api/health break;
-    proxy_pass http://127.0.0.1:8082;
-    proxy_set_header Host $host;
-    access_log off;
 }
 
 # ============================================================================
@@ -381,11 +353,13 @@ echo "   📍 IP:         http://${SERVER_IP}/talk-to-doc"
 echo "   📍 Hostname:   http://${SERVER_HOSTNAME}/talk-to-doc"
 echo ""
 echo -e "${BLUE}📚 API Endpoints:${NC}"
-echo "   Health Check: http://${SERVER_IP}/talk-to-doc-api/health"
+echo "   Health Check: http://${SERVER_IP}/talk-to-doc/api/health"
+echo "   Upload:       http://${SERVER_IP}/talk-to-doc/api/upload"
 echo "   Documentation: http://${SERVER_IP}/talk-to-doc/docs"
 echo ""
-echo -e "${BLUE}💡 API Base Path:${NC}"
-echo "   /talk-to-doc-api (configured to avoid conflicts)"
+echo -e "${BLUE}💡 API Configuration:${NC}"
+echo "   Base Path: /talk-to-doc (configured via API_ROOT_PATH)"
+echo "   API routes: /talk-to-doc/api/*"
 echo ""
 echo -e "${BLUE}🔧 Management Commands:${NC}"
 echo ""
