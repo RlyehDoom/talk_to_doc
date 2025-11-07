@@ -5,6 +5,7 @@ import path from 'path'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  base: '/talk-to-doc/',  // Base path for deployment in subdirectory
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -14,9 +15,10 @@ export default defineConfig({
     port: 3000,
     host: true, // Needed for Docker
     proxy: {
-      '/api': {
-        target: 'http://localhost:8082', // Updated to match new backend port
+      '/talk-to-doc-api': {
+        target: 'http://localhost:8082',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/talk-to-doc-api/, '/api'),
       },
     },
   },

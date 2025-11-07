@@ -73,17 +73,37 @@ curl -fsSL https://raw.githubusercontent.com/RlyehDoom/talk_to_doc/main/install-
 **What the installer does:**
 - ✅ Detects OS (Ubuntu, Debian, CentOS, RHEL)
 - ✅ Installs Docker and Docker Compose (if not present)
-- ✅ Installs and configures Nginx as reverse proxy
 - ✅ Pulls the latest Docker image from Docker Hub
-- ✅ Configures the application to run at `/talk-to-doc` path
+- ✅ Starts Docker container on localhost:8082
+- ✅ Generates Nginx location directives for easy integration
 - ✅ Sets up automatic CORS for the server
-- ✅ Configures firewall rules (UFW/firewalld)
-- ✅ Creates systemd service with auto-restart
 - ✅ Runs health checks to verify installation
 
-**Access after installation:**
+**After installation:**
+1. The Docker container runs on `localhost:8082` (not exposed to internet)
+2. You need to add the generated Nginx locations to your existing configuration
+3. Configuration file: `/opt/talk-to-doc/nginx-locations.conf`
+
+**Add to your existing Nginx server block:**
+```nginx
+server {
+    listen 80;
+    listen 443 ssl;
+    server_name yourdomain.com;
+
+    # ... your existing SSL configuration ...
+
+    # Include Talk to Doc locations
+    include /opt/talk-to-doc/nginx-locations.conf;
+
+    # ... rest of your configuration ...
+}
 ```
-http://YOUR_SERVER_IP/talk-to-doc
+
+**Access after Nginx configuration:**
+```
+https://yourdomain.com/talk-to-doc
+https://yourdomain.com/talk-to-doc-api/health
 ```
 
 **Manual Install:**
@@ -263,12 +283,16 @@ The web application provides a complete UI workflow:
 
 **API Endpoints:**
 
-- `POST /api/upload` - Upload audio file
-- `POST /api/transcribe/{file_id}` - Transcribe audio
-- `POST /api/reports` - Generate medical report
-- `GET /api/reports/{report_id}` - Get report
-- `GET /api/reports/{report_id}/download` - Download DOCX
-- `GET /api/health` - Health check
+When deployed with the automated installer, the API is accessible at `/talk-to-doc-api` to avoid conflicts with other applications:
+
+- `POST /talk-to-doc-api/upload` - Upload audio file
+- `POST /talk-to-doc-api/transcribe/{file_id}` - Transcribe audio
+- `POST /talk-to-doc-api/reports` - Generate medical report
+- `GET /talk-to-doc-api/reports/{report_id}` - Get report
+- `GET /talk-to-doc-api/reports/{report_id}/download` - Download DOCX
+- `GET /talk-to-doc-api/health` - Health check
+
+**Note:** When running locally with Docker, the API is at `/api` (port 8082).
 
 Full API documentation available at `/docs` (Swagger UI) and `/redoc` when running.
 

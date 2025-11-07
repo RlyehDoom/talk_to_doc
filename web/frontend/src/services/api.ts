@@ -10,7 +10,7 @@ import type {
   ErrorResponse,
 } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+const API_URL = import.meta.env.VITE_API_URL || '/talk-to-doc-api';
 
 class APIClient {
   private client: AxiosInstance;

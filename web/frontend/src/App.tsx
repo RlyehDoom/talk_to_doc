@@ -50,7 +50,7 @@ function Navigation() {
 function App() {
 
   return (
-    <Router>
+    <Router basename="/talk-to-doc">
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
         {/* Header */}
         <header className="bg-white shadow-sm border-b border-gray-200">

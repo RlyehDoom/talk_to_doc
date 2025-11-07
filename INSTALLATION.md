@@ -42,47 +42,76 @@ The script performs a **complete production-ready installation**:
 - ✅ Detects OS (Ubuntu, Debian, CentOS, RHEL)
 - ✅ Installs Docker and Docker Compose (if not already installed)
 - ✅ Starts and enables Docker daemon
-- ✅ Installs Nginx web server (if not already installed)
-- ✅ Starts and enables Nginx service
 
 **Application Setup:**
 - ✅ Pulls the latest image from Docker Hub (`rlyehdoom/talk-to-doc-web:latest`)
 - ✅ Creates directory structure (`/opt/talk-to-doc`)
 - ✅ Generates optimized configuration files
 - ✅ Configures automatic CORS for the server's IP and hostname
+- ✅ Starts Docker container on localhost:8082 (not exposed to internet)
 
 **Web Server Configuration:**
-- ✅ Creates Nginx reverse proxy configuration
-- ✅ Serves the application at `/talk-to-doc` path
+- ✅ Generates Nginx location directives at `/opt/talk-to-doc/nginx-locations.conf`
+- ✅ Provides instructions for integrating with existing Nginx configuration
 - ✅ Configures appropriate timeouts for long transcriptions (600s)
 - ✅ Sets up health check endpoint
-- ✅ Enables and reloads Nginx
 
 **Security & Networking:**
-- ✅ Configures firewall rules (UFW on Ubuntu/Debian, firewalld on CentOS/RHEL)
-- ✅ Opens HTTP (80) and HTTPS (443) ports
-- ✅ Binds Docker container to localhost only (127.0.0.1)
+- ✅ Binds Docker container to localhost only (127.0.0.1:8082)
+- ✅ No direct internet exposure - requires Nginx reverse proxy
+- ✅ Uses namespaced paths to avoid conflicts: `/talk-to-doc` and `/talk-to-doc-api`
 
 **Verification & Health Checks:**
 - ✅ Starts the service with Docker Compose
 - ✅ Waits for container to become healthy
-- ✅ Verifies Nginx configuration
-- ✅ Tests service accessibility
+- ✅ Container accessible at `http://localhost:8082`
 
-### Access After Installation
+### Configure Nginx (Required)
 
-Once installed, access Talk to Doc at:
+After installation, you **must configure Nginx** to make the application accessible:
+
+**Option 1: Include the generated configuration file**
+
+Edit your existing Nginx server block:
+```bash
+sudo nano /etc/nginx/sites-available/your-site
 ```
-http://YOUR_SERVER_IP/talk-to-doc
+
+Add this line inside the `server { }` block:
+```nginx
+include /opt/talk-to-doc/nginx-locations.conf;
+```
+
+**Option 2: Copy the location blocks manually**
+
+View the generated configuration:
+```bash
+cat /opt/talk-to-doc/nginx-locations.conf
+```
+
+Copy the `location` blocks into your existing Nginx configuration.
+
+**Reload Nginx:**
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### Access After Nginx Configuration
+
+Once Nginx is configured, access Talk to Doc at:
+```
+https://YOUR_DOMAIN/talk-to-doc
+https://YOUR_DOMAIN/talk-to-doc-api/health
 ```
 
 **Example:**
 ```
-http://192.168.1.100/talk-to-doc
-http://myserver.example.com/talk-to-doc
+https://joselusyr.com/talk-to-doc
+https://joselusyr.com/talk-to-doc-api/health
 ```
 
-**Note:** The application is served under the `/talk-to-doc` path, not at the root URL.
+**Note:** The application uses namespaced paths to avoid conflicts with other applications on the same server.
 
 ---
 

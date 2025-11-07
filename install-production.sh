@@ -16,8 +16,7 @@ NC='\033[0m' # No Color
 DOCKER_IMAGE="rlyehdoom/talk-to-doc-web:latest"
 APP_DIR="${APP_DIR:-/opt/talk-to-doc}"
 DOCKER_COMPOSE_VERSION="v2.20.0"
-NGINX_CONFIG_FILE="/etc/nginx/sites-available/talk-to-doc"
-NGINX_ENABLED_FILE="/etc/nginx/sites-enabled/talk-to-doc"
+NGINX_CONFIG_FILE="$APP_DIR/nginx-locations.conf"
 GITHUB_REPO="RlyehDoom/talk_to_doc"
 
 echo -e "${BLUE}"
@@ -122,28 +121,12 @@ print_success "Docker daemon is running"
 # Check if Nginx is installed
 print_info "Checking Nginx installation..."
 if ! command -v nginx &> /dev/null; then
-    print_warning "Nginx is not installed. Installing Nginx..."
-    if [[ "$OS" == "ubuntu" ]] || [[ "$OS" == "debian" ]]; then
-        apt-get update
-        apt-get install -y nginx
-        print_success "Nginx installed successfully"
-    elif [[ "$OS" == "centos" ]] || [[ "$OS" == "rhel" ]]; then
-        yum install -y nginx
-        print_success "Nginx installed successfully"
-    else
-        print_error "Automatic Nginx installation not supported for this OS"
-        echo "Please install Nginx manually"
-        exit 1
-    fi
+    print_warning "Nginx is not installed but is required for production deployment"
+    print_info "Please install Nginx manually or run the installer again after installing it"
+    print_info "Installation will continue, but you'll need to configure Nginx manually"
 else
     print_success "Nginx is installed: $(nginx -v 2>&1)"
 fi
-
-# Start and enable Nginx
-print_info "Starting Nginx service..."
-systemctl start nginx 2>/dev/null || true
-systemctl enable nginx
-print_success "Nginx is running"
 
 # Get server IP/hostname
 print_info "Detecting server address..."
@@ -289,115 +272,96 @@ for i in {1..30}; do
 done
 echo ""
 
-# Configure Nginx
+# Generate Nginx location directives
 echo ""
-print_info "Configuring Nginx reverse proxy..."
+print_info "Generating Nginx configuration..."
 
-# Create Nginx configuration
+# Create Nginx location directives (to be included in existing server block)
 cat > "$NGINX_CONFIG_FILE" << 'NGINX_EOF'
-# Talk to Doc - Nginx Configuration
-# Serves the application at /talk-to-doc
+# ============================================================================
+# Talk to Doc - Nginx Location Directives
+# ============================================================================
+# Include this file in your existing Nginx server block
+#
+# Add this line inside your server { } block:
+#   include /opt/talk-to-doc/nginx-locations.conf;
+#
+# Or copy the location blocks below into your existing configuration
+# ============================================================================
 
-server {
-    listen 80;
-    server_name _;
+# Maximum upload size for audio files (add to server block if not present)
+client_max_body_size 100M;
 
-    # Maximum upload size (adjust as needed)
-    client_max_body_size 100M;
+# API endpoints - /talk-to-doc-api
+# Used by frontend for AJAX calls
+location /talk-to-doc-api/ {
+    # Rewrite /talk-to-doc-api/ to /api/ when proxying to container
+    rewrite ^/talk-to-doc-api/(.*)$ /api/$1 break;
 
-    # Talk to Doc application at /talk-to-doc
-    location /talk-to-doc {
-        # Remove /talk-to-doc prefix when proxying
-        rewrite ^/talk-to-doc(/.*)$ $1 break;
-        rewrite ^/talk-to-doc$ / break;
+    # Proxy to Docker container (localhost only)
+    proxy_pass http://127.0.0.1:8082;
 
-        # Proxy to Docker container
-        proxy_pass http://127.0.0.1:8082;
+    # Proxy headers
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection 'upgrade';
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_cache_bypass $http_upgrade;
 
-        # Proxy headers
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Prefix /talk-to-doc;
-        proxy_cache_bypass $http_upgrade;
+    # Increase timeouts for long-running transcriptions
+    proxy_connect_timeout 600s;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+    send_timeout 600s;
 
-        # Increase timeouts for long-running transcriptions
-        proxy_connect_timeout 600s;
-        proxy_send_timeout 600s;
-        proxy_read_timeout 600s;
-        send_timeout 600s;
-
-        # Buffer settings
-        proxy_buffering off;
-        proxy_request_buffering off;
-    }
-
-    # Health check endpoint (optional, for monitoring)
-    location /talk-to-doc-health {
-        proxy_pass http://127.0.0.1:8082/api/health;
-        proxy_set_header Host $host;
-        access_log off;
-    }
+    # Buffer settings for large uploads
+    proxy_buffering off;
+    proxy_request_buffering off;
 }
+
+# Frontend application - /talk-to-doc
+location /talk-to-doc {
+    # Remove /talk-to-doc prefix when proxying to get root static files
+    rewrite ^/talk-to-doc(/.*)$ $1 break;
+    rewrite ^/talk-to-doc$ / break;
+
+    # Proxy to Docker container
+    proxy_pass http://127.0.0.1:8082;
+
+    # Proxy headers
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection 'upgrade';
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_cache_bypass $http_upgrade;
+
+    # Timeouts
+    proxy_connect_timeout 600s;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+    send_timeout 600s;
+}
+
+# Health check endpoint (optional, for monitoring)
+location /talk-to-doc-health {
+    rewrite ^/talk-to-doc-health$ /api/health break;
+    proxy_pass http://127.0.0.1:8082;
+    proxy_set_header Host $host;
+    access_log off;
+}
+
+# ============================================================================
+# End of Talk to Doc configuration
+# ============================================================================
 NGINX_EOF
 
-print_success "Nginx configuration created: $NGINX_CONFIG_FILE"
-
-# Enable the site
-print_info "Enabling Nginx site..."
-if [ -d "/etc/nginx/sites-enabled" ]; then
-    # Debian/Ubuntu style
-    ln -sf "$NGINX_CONFIG_FILE" "$NGINX_ENABLED_FILE" 2>/dev/null || true
-    print_success "Site enabled in sites-enabled"
-else
-    # CentOS/RHEL style - include in main config if not already included
-    if ! grep -q "include.*talk-to-doc" /etc/nginx/nginx.conf 2>/dev/null; then
-        # Add include directive in http block
-        sed -i '/http {/a \    include /etc/nginx/sites-available/talk-to-doc;' /etc/nginx/nginx.conf 2>/dev/null || true
-    fi
-    print_success "Configuration included in nginx.conf"
-fi
-
-# Test Nginx configuration
-print_info "Testing Nginx configuration..."
-if nginx -t 2>&1 | grep -q "successful"; then
-    print_success "Nginx configuration is valid"
-else
-    print_error "Nginx configuration test failed!"
-    nginx -t
-    print_warning "Continuing anyway... You may need to fix the configuration manually"
-fi
-
-# Reload Nginx
-print_info "Reloading Nginx..."
-if systemctl reload nginx; then
-    print_success "Nginx reloaded successfully"
-else
-    print_warning "Failed to reload Nginx. Trying restart..."
-    systemctl restart nginx
-fi
-
-# Configure firewall if available
-echo ""
-print_info "Checking firewall configuration..."
-if command -v ufw &> /dev/null && ufw status | grep -q "Status: active"; then
-    print_info "Configuring UFW firewall..."
-    ufw allow 80/tcp comment "Talk to Doc - HTTP" 2>/dev/null || true
-    ufw allow 443/tcp comment "Talk to Doc - HTTPS" 2>/dev/null || true
-    print_success "UFW rules added"
-elif command -v firewall-cmd &> /dev/null && systemctl is-active --quiet firewalld; then
-    print_info "Configuring firewalld..."
-    firewall-cmd --permanent --add-service=http 2>/dev/null || true
-    firewall-cmd --permanent --add-service=https 2>/dev/null || true
-    firewall-cmd --reload 2>/dev/null || true
-    print_success "Firewalld rules added"
-else
-    print_warning "No active firewall detected. Make sure port 80 is accessible."
-fi
+print_success "Nginx location directives created: $NGINX_CONFIG_FILE"
 
 # Display installation summary
 echo ""
@@ -416,8 +380,12 @@ echo "   📍 Local:      http://localhost/talk-to-doc"
 echo "   📍 IP:         http://${SERVER_IP}/talk-to-doc"
 echo "   📍 Hostname:   http://${SERVER_HOSTNAME}/talk-to-doc"
 echo ""
-echo -e "${BLUE}📚 API Documentation:${NC}"
-echo "   http://${SERVER_IP}/talk-to-doc/docs"
+echo -e "${BLUE}📚 API Endpoints:${NC}"
+echo "   Health Check: http://${SERVER_IP}/talk-to-doc-api/health"
+echo "   Documentation: http://${SERVER_IP}/talk-to-doc/docs"
+echo ""
+echo -e "${BLUE}💡 API Base Path:${NC}"
+echo "   /talk-to-doc-api (configured to avoid conflicts)"
 echo ""
 echo -e "${BLUE}🔧 Management Commands:${NC}"
 echo ""
@@ -443,26 +411,58 @@ echo "  Nginx:       $NGINX_CONFIG_FILE"
 echo "  Data:        $APP_DIR/data"
 echo "  Logs:        $APP_DIR/logs"
 echo ""
-echo -e "${YELLOW}⚠️  Important Notes:${NC}"
+echo -e "${YELLOW}⚠️  IMPORTANT: Nginx Configuration Required${NC}"
 echo ""
-echo "  1. The application is accessible at /talk-to-doc (not root)"
-echo "  2. First transcription will download the Whisper model (~500MB)"
-echo "  3. For HTTPS, configure SSL certificate in Nginx"
-echo "  4. To change the URL path, edit $NGINX_CONFIG_FILE"
-echo "  5. CORS has been configured for this server automatically"
+echo "  The Docker container is running on localhost:8082"
+echo "  You need to configure your existing Nginx to proxy requests"
 echo ""
-echo -e "${BLUE}🔐 Next Steps for Production:${NC}"
+echo -e "${BLUE}📝 Nginx Configuration Steps:${NC}"
 echo ""
-echo "  1. Configure HTTPS with Let's Encrypt:"
-echo "     apt-get install certbot python3-certbot-nginx  # Ubuntu/Debian"
-echo "     certbot --nginx -d $SERVER_HOSTNAME"
+echo "  1. Edit your existing Nginx server block configuration:"
+echo "     sudo nano /etc/nginx/sites-available/your-site"
 echo ""
-echo "  2. Adjust Whisper model for better accuracy:"
-echo "     Edit $APP_DIR/.env and set WHISPER_MODEL_SIZE=medium"
-echo "     docker compose -f $APP_DIR/docker-compose.yml restart"
+echo "  2. Add this line inside your server { } block:"
+echo "     include $NGINX_CONFIG_FILE;"
 echo ""
-echo "  3. Setup regular backups:"
-echo "     tar -czf talk-to-doc-backup.tar.gz $APP_DIR/data"
+echo "  3. Or manually copy the location blocks from:"
+echo "     cat $NGINX_CONFIG_FILE"
+echo ""
+echo "  4. Test and reload Nginx:"
+echo "     sudo nginx -t"
+echo "     sudo systemctl reload nginx"
+echo ""
+echo -e "${BLUE}📋 Example Nginx Configuration:${NC}"
+echo ""
+echo "  server {"
+echo "      listen 80;"
+echo "      listen 443 ssl;"
+echo "      server_name $SERVER_HOSTNAME;"
+echo ""
+echo "      # ... your existing SSL and other configuration ..."
+echo ""
+echo "      # Include Talk to Doc locations"
+echo "      include $NGINX_CONFIG_FILE;"
+echo ""
+echo "      # ... rest of your configuration ..."
+echo "  }"
+echo ""
+echo -e "${YELLOW}⚠️  Additional Notes:${NC}"
+echo ""
+echo "  1. Container runs on localhost:8082 (not exposed to internet)"
+echo "  2. First transcription will download Whisper model (~500MB)"
+echo "  3. CORS is configured for: $SERVER_IP, $SERVER_HOSTNAME"
+echo "  4. Make sure client_max_body_size is at least 100M"
+echo ""
+echo -e "${BLUE}🔧 Optional: Adjust Whisper Model:${NC}"
+echo ""
+echo "  For better accuracy, edit $APP_DIR/.env"
+echo "  Change: WHISPER_MODEL_SIZE=medium"
+echo "  Then: docker compose -f $APP_DIR/docker-compose.yml restart"
+echo ""
+echo -e "${BLUE}💾 Backup Important Data:${NC}"
+echo ""
+echo "  Data directory: $APP_DIR/data"
+echo "  Backup command: tar -czf talk-to-doc-backup.tar.gz $APP_DIR/data"
 echo ""
 print_success "Talk to Doc is ready to use!"
 echo ""
