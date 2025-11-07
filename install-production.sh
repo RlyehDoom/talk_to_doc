@@ -237,7 +237,7 @@ MAX_UPLOAD_SIZE_MB=100
 
 # CORS Origins (comma-separated)
 # Configured for Nginx proxy at /talk-to-doc
-CORS_ORIGINS=http://localhost,http://127.0.0.1,http://${SERVER_IP},http://${SERVER_HOSTNAME},http://${SERVER_IP}/talk-to-doc,http://${SERVER_HOSTNAME}/talk-to-doc
+CORS_ORIGINS=http://localhost,http://127.0.0.1,http://${SERVER_IP},http://${SERVER_HOSTNAME},http://${SERVER_IP}/talk-to-doc,http://${SERVER_HOSTNAME}/talk-to-doc,https://joseluisyr.com,https://joseluisyr.com/talk-to-doc
 
 # API Documentation
 API_ENABLE_DOCS=true

@@ -10,7 +10,10 @@ import type {
   ErrorResponse,
 } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL || '/talk-to-doc-api';
+// API base URL configuration
+// In development: can use full URL like http://localhost:8080/api
+// In production: should use absolute path like /talk-to-doc/api
+const API_URL = import.meta.env.VITE_API_URL || '/talk-to-doc/api';
 
 class APIClient {
   private client: AxiosInstance;
@@ -40,7 +43,7 @@ class APIClient {
    * Check API health status
    */
   async checkHealth(): Promise<HealthResponse> {
-    const response = await this.client.get<HealthResponse>('/health');
+    const response = await this.client.get<HealthResponse>('health');
     return response.data;
   }
 
@@ -55,7 +58,7 @@ class APIClient {
     formData.append('file', file);
 
     const response = await this.client.post<UploadResponse>(
-      '/upload',
+      'upload',
       formData,
       {
         headers: {
@@ -84,7 +87,7 @@ class APIClient {
     detectLanguage: boolean = false
   ): Promise<TranscriptionResponse> {
     const response = await this.client.post<TranscriptionResponse>(
-      `/transcribe/${fileId}`,
+      `transcribe/${fileId}`,
       {
         language,
         detect_language: detectLanguage,
@@ -101,7 +104,7 @@ class APIClient {
     request: GenerateReportRequest
   ): Promise<MedicalReportResponse> {
     const response = await this.client.post<MedicalReportResponse>(
-      '/reports',
+      'reports',
       request
     );
 
@@ -113,7 +116,7 @@ class APIClient {
    */
   async getReport(reportId: string): Promise<MedicalReportResponse> {
     const response = await this.client.get<MedicalReportResponse>(
-      `/reports/${reportId}`
+      `reports/${reportId}`
     );
 
     return response.data;
@@ -123,7 +126,7 @@ class APIClient {
    * Download a report as DOCX file
    */
   async downloadReport(reportId: string, filename?: string): Promise<void> {
-    const response = await this.client.get(`/reports/${reportId}/download`, {
+    const response = await this.client.get(`reports/${reportId}/download`, {
       responseType: 'blob',
     });
 
@@ -149,7 +152,7 @@ class APIClient {
     transcriptionId: string
   ): Promise<TranscriptionResponse> {
     const response = await this.client.get<TranscriptionResponse>(
-      `/transcribe/${transcriptionId}`
+      `transcribe/${transcriptionId}`
     );
 
     return response.data;
@@ -159,14 +162,14 @@ class APIClient {
    * Delete an uploaded file
    */
   async deleteUploadedFile(fileId: string): Promise<void> {
-    await this.client.delete(`/upload/${fileId}`);
+    await this.client.delete(`upload/${fileId}`);
   }
 
   /**
    * Get all veterinary word corrections
    */
   async getVeterinaryWords(): Promise<Record<string, Record<string, string>>> {
-    const response = await this.client.get('/veterinary-terms/words');
+    const response = await this.client.get('veterinary-terms/words');
     return response.data;
   }
 
@@ -174,7 +177,7 @@ class APIClient {
    * Get all veterinary phrase patterns
    */
   async getVeterinaryPatterns(): Promise<Record<string, any>> {
-    const response = await this.client.get('/veterinary-terms/patterns');
+    const response = await this.client.get('veterinary-terms/patterns');
     return response.data;
   }
 
@@ -182,7 +185,7 @@ class APIClient {
    * Get veterinary terms statistics
    */
   async getVeterinaryStats(): Promise<any> {
-    const response = await this.client.get('/veterinary-terms/stats');
+    const response = await this.client.get('veterinary-terms/stats');
     return response.data;
   }
 
@@ -194,7 +197,7 @@ class APIClient {
     correct: string;
     category: string;
   }): Promise<any> {
-    const response = await this.client.post('/veterinary-terms/words', correction);
+    const response = await this.client.post('veterinary-terms/words', correction);
     return response.data;
   }
 
@@ -203,7 +206,7 @@ class APIClient {
    */
   async deleteVeterinaryWord(category: string, incorrectTerm: string): Promise<any> {
     const response = await this.client.delete(
-      `/veterinary-terms/words/${category}/${incorrectTerm}`
+      `veterinary-terms/words/${category}/${incorrectTerm}`
     );
     return response.data;
   }
@@ -217,7 +220,7 @@ class APIClient {
     replacement: string;
     description: string;
   }): Promise<any> {
-    const response = await this.client.post('/veterinary-terms/patterns', pattern);
+    const response = await this.client.post('veterinary-terms/patterns', pattern);
     return response.data;
   }
 
@@ -225,7 +228,7 @@ class APIClient {
    * Delete a phrase pattern
    */
   async deleteVeterinaryPattern(patternName: string): Promise<any> {
-    const response = await this.client.delete(`/veterinary-terms/patterns/${patternName}`);
+    const response = await this.client.delete(`veterinary-terms/patterns/${patternName}`);
     return response.data;
   }
 }
