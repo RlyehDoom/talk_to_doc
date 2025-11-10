@@ -9,6 +9,8 @@ services:
     image: rlyehdoom/talk-to-doc-web:latest
     container_name: talk-to-doc
     restart: unless-stopped
+    env_file:
+      - .env.production
 
     environment:
       # ============================================================

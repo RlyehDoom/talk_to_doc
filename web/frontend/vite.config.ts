@@ -3,9 +3,10 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  base: '/talk-to-doc/',  // Base path for deployment in subdirectory
+  // Use different base paths for development and production
+  base: mode === 'production' ? '/talk-to-doc/' : '/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -34,4 +35,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

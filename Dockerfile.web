@@ -17,8 +17,8 @@ RUN npm install
 # Copy frontend source
 COPY web/frontend/ ./
 
-# Build frontend
-RUN npm run build
+# Build frontend for production
+RUN npm run build:prod
 
 # ============================================================================
 # Stage 2: Base Python Image

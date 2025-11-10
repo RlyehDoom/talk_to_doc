@@ -207,6 +207,16 @@ if api_settings.frontend_dir.exists():
             StaticFiles(directory=str(assets_dir)),
             name="assets",
         )
+        
+        # Also serve assets with root_path prefix for nginx compatibility
+        if api_settings.root_path:
+            clean_root_path = api_settings.root_path.strip("/")
+            if clean_root_path:
+                app.mount(
+                    f"/{clean_root_path}/assets",
+                    StaticFiles(directory=str(assets_dir)),
+                    name="prefixed_assets",
+                )
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str) -> FileResponse:
