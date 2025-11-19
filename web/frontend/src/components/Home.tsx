@@ -137,10 +137,10 @@ export function Home() {
     state.stage === ProcessingStageEnum.GENERATING_REPORT;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Error Message */}
       {state.error && (
-        <div className="mb-6">
+        <div className="mb-4 sm:mb-6">
           <ErrorMessage
             message={state.error}
             onDismiss={() =>
@@ -151,15 +151,15 @@ export function Home() {
       )}
 
       {/* Processing Stages */}
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         {/* Stage 1: Upload Audio */}
         {state.stage === ProcessingStageEnum.IDLE && !state.transcription && (
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-full bg-medical text-white flex items-center justify-center font-semibold">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-medical text-white flex items-center justify-center font-semibold text-sm sm:text-base flex-shrink-0">
                 1
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
                 Subir Audio Médico
               </h2>
             </div>
@@ -192,13 +192,13 @@ export function Home() {
 
         {/* Stage 3: Show Transcription + Patient Form */}
         {state.transcription && !state.report && (
-          <div className="space-y-8">
-            <div className="space-y-4">
+          <div className="space-y-6 sm:space-y-8">
+            <div className="space-y-3 sm:space-y-4">
               <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold text-sm sm:text-base flex-shrink-0">
                   ✓
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900">
+                <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
                   Transcripción Completa
                 </h2>
               </div>
@@ -206,15 +206,15 @@ export function Home() {
             </div>
 
             <div className="flex items-center justify-center">
-              <ArrowRight className="w-8 h-8 text-gray-400" />
+              <ArrowRight className="w-6 h-6 sm:w-8 sm:h-8 text-gray-400" />
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 rounded-full bg-medical text-white flex items-center justify-center font-semibold">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-medical text-white flex items-center justify-center font-semibold text-sm sm:text-base flex-shrink-0">
                   2
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900">
+                <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
                   Generar Informe Médico
                 </h2>
               </div>
@@ -242,12 +242,12 @@ export function Home() {
 
         {/* Stage 5: Show Report */}
         {state.report && (
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-semibold text-sm sm:text-base flex-shrink-0">
                 ✓
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
                 Informe Generado
               </h2>
             </div>

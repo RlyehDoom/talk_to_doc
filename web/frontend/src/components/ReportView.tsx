@@ -62,13 +62,13 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 p-6 text-white">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <FileText className="w-8 h-8" />
-            <div>
-              <h2 className="text-2xl font-bold">{report.report_type}</h2>
-              <p className="text-sm text-emerald-100 mt-1">
+      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 p-4 sm:p-6 text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
+          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+            <FileText className="w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold truncate">{report.report_type}</h2>
+              <p className="text-xs sm:text-sm text-emerald-100 mt-0.5 sm:mt-1">
                 Informe Médico Generado
               </p>
             </div>
@@ -76,9 +76,9 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
           <button
             onClick={handleDownload}
             disabled={downloading}
-            className="flex items-center space-x-2 px-4 py-2 bg-white text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-2 bg-white text-emerald-700 rounded-lg hover:bg-emerald-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base flex-shrink-0"
           >
-            <Download className="w-5 h-5" />
+            <Download className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="font-medium">
               {downloading ? 'Descargando...' : 'Descargar DOCX'}
             </span>
@@ -87,27 +87,27 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
       </div>
 
       {/* Status Badge */}
-      <div className="px-6 py-4 bg-gray-50 border-b">
-        <div className="flex items-center justify-between">
+      <div className="px-4 sm:px-6 py-3 sm:py-4 bg-gray-50 border-b">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             {report.is_complete ? (
               <>
-                <CheckCircle2 className="w-5 h-5 text-green-500" />
-                <span className="text-sm font-medium text-green-700">
+                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 flex-shrink-0" />
+                <span className="text-xs sm:text-sm font-medium text-green-700">
                   Informe Completo
                 </span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-5 h-5 text-yellow-500" />
-                <span className="text-sm font-medium text-yellow-700">
+                <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 flex-shrink-0" />
+                <span className="text-xs sm:text-sm font-medium text-yellow-700">
                   Informe Incompleto
                 </span>
               </>
             )}
           </div>
           {!report.is_complete && report.missing_sections.length > 0 && (
-            <span className="text-xs text-gray-600">
+            <span className="text-xs text-gray-600 flex-shrink-0">
               {report.missing_sections.length} sección(es) faltante(s)
             </span>
           )}
@@ -115,14 +115,14 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
       </div>
 
       {/* Patient Info Card */}
-      <div className="p-6 bg-gradient-to-br from-blue-50 to-indigo-50 border-b">
-        <div className="flex items-center space-x-2 mb-4">
-          <User className="w-5 h-5 text-medical" />
-          <h3 className="text-lg font-semibold text-gray-900">
+      <div className="p-4 sm:p-6 bg-gradient-to-br from-blue-50 to-indigo-50 border-b">
+        <div className="flex items-center space-x-2 mb-3 sm:mb-4">
+          <User className="w-4 h-4 sm:w-5 sm:h-5 text-medical flex-shrink-0" />
+          <h3 className="text-base sm:text-lg font-semibold text-gray-900">
             Información del Paciente
           </h3>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <InfoItem label="Paciente" value={report.patient_info.name} />
           <InfoItem label="Especie" value={report.patient_info.species} />
           <InfoItem label="Raza" value={report.patient_info.breed} />
@@ -150,9 +150,9 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
 
       {/* Description Section - Shows all sections with content */}
       {editedSections && editedSections.length > 0 && (
-        <div className="p-6 border-b">
-          <h3 className="text-lg font-bold text-gray-900 mb-4">Descripción:</h3>
-          <div className="space-y-4">
+        <div className="p-4 sm:p-6 border-b">
+          <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 sm:mb-4">Descripción:</h3>
+          <div className="space-y-3 sm:space-y-4">
             {editedSections
               .filter(section => section.content && section.content.trim().length > 0)
               .sort((a, b) => a.order - b.order)
@@ -162,21 +162,21 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
                   <div key={index} className="group relative">
                     {isEditing ? (
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-gray-900">{section.name}:</span>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <span className="text-sm sm:text-base font-bold text-gray-900">{section.name}:</span>
                           <div className="flex space-x-2">
                             <button
                               onClick={() => saveSection(index)}
-                              className="flex items-center space-x-1 px-3 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+                              className="flex items-center justify-center space-x-1 px-2 sm:px-3 py-1 text-xs sm:text-sm bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
                             >
-                              <Save className="w-4 h-4" />
+                              <Save className="w-3 h-3 sm:w-4 sm:h-4" />
                               <span>Guardar</span>
                             </button>
                             <button
                               onClick={() => cancelEdit(index)}
-                              className="flex items-center space-x-1 px-3 py-1 text-sm bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
+                              className="flex items-center justify-center space-x-1 px-2 sm:px-3 py-1 text-xs sm:text-sm bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
                             >
-                              <X className="w-4 h-4" />
+                              <X className="w-3 h-3 sm:w-4 sm:h-4" />
                               <span>Cancelar</span>
                             </button>
                           </div>
@@ -184,23 +184,23 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
                         <textarea
                           value={editingSections[index]}
                           onChange={(e) => updateEditingContent(index, e.target.value)}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent text-gray-700 leading-relaxed"
+                          className="w-full p-2 sm:p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent text-gray-700 leading-relaxed"
                           rows={3}
                           autoFocus
                         />
                       </div>
                     ) : (
-                      <div className="flex items-start justify-between">
-                        <div className="text-gray-700 leading-relaxed flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-sm sm:text-base text-gray-700 leading-relaxed flex-1 min-w-0">
                           <span className="font-bold text-gray-900">{section.name}:</span>{' '}
                           <span>{section.content}</span>
                         </div>
                         <button
                           onClick={() => startEditingSection(index, section.content)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity ml-2 p-2 text-medical hover:bg-blue-50 rounded"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 sm:p-2 text-medical hover:bg-blue-50 rounded flex-shrink-0"
                           title="Editar sección"
                         >
-                          <Edit2 className="w-4 h-4" />
+                          <Edit2 className="w-3 h-3 sm:w-4 sm:h-4" />
                         </button>
                       </div>
                     )}
@@ -213,12 +213,12 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
 
       {/* Conclusions */}
       {report.conclusions && report.conclusions.trim().length > 0 && (
-        <div className="px-6 pb-6">
-          <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r">
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+        <div className="px-4 sm:px-6 pb-4 sm:pb-6">
+          <div className="bg-yellow-50 border-l-4 border-yellow-400 p-3 sm:p-4 rounded-r">
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
               Conclusiones
             </h3>
-            <p className="text-gray-800 leading-relaxed whitespace-pre-wrap">
+            <p className="text-sm sm:text-base text-gray-800 leading-relaxed whitespace-pre-wrap">
               {report.conclusions}
             </p>
           </div>
@@ -226,27 +226,27 @@ export const ReportView: React.FC<ReportViewProps> = ({ report, onGoBack, onRese
       )}
 
       {/* Footer */}
-      <div className="px-6 pb-6 space-y-4">
+      <div className="px-4 sm:px-6 pb-4 sm:pb-6 space-y-3 sm:space-y-4">
         <div className="text-xs text-gray-500 space-y-1">
           <p>Generado: {new Date(report.created_at).toLocaleString('es-ES')}</p>
-          <p>ID de informe: {report.id}</p>
+          <p className="truncate">ID de informe: {report.id}</p>
         </div>
 
         {/* Navigation Buttons */}
-        <div className="pt-4 border-t">
-          <div className="flex flex-col md:flex-row gap-3">
+        <div className="pt-3 sm:pt-4 border-t">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             <button
               onClick={onGoBack}
-              className="flex items-center justify-center space-x-2 px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-gray-600 text-white text-sm sm:text-base rounded-lg hover:bg-gray-700 transition-colors"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium">Editar Datos</span>
             </button>
             <button
               onClick={onReset}
-              className="flex items-center justify-center space-x-2 px-6 py-3 bg-medical text-white rounded-lg hover:bg-medical-dark transition-colors"
+              className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-medical text-white text-sm sm:text-base rounded-lg hover:bg-medical-dark transition-colors"
             >
-              <RefreshCw className="w-5 h-5" />
+              <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium">Nuevo Audio</span>
             </button>
           </div>

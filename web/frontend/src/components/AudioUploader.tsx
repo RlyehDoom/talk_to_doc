@@ -83,7 +83,7 @@ export const AudioUploader: React.FC<AudioUploaderProps> = ({
     <div className="w-full">
       <div
         className={`
-          relative border-2 border-dashed rounded-lg p-8
+          relative border-2 border-dashed rounded-lg p-4 sm:p-6 lg:p-8
           transition-all duration-200 ease-in-out
           ${dragActive ? 'border-medical bg-medical-light' : 'border-gray-300 bg-white'}
           ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-medical hover:bg-gray-50'}
@@ -105,14 +105,14 @@ export const AudioUploader: React.FC<AudioUploaderProps> = ({
         {!selectedFile ? (
           <label
             htmlFor="audio-file-input"
-            className="flex flex-col items-center justify-center space-y-4 cursor-pointer"
+            className="flex flex-col items-center justify-center space-y-3 sm:space-y-4 cursor-pointer"
           >
-            <Upload className="w-16 h-16 text-gray-400" />
-            <div className="text-center">
-              <p className="text-lg font-medium text-gray-900">
+            <Upload className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 text-gray-400" />
+            <div className="text-center px-2">
+              <p className="text-base sm:text-lg font-medium text-gray-900">
                 Arrastra tu archivo de audio aquí
               </p>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-xs sm:text-sm text-gray-600">
                 o haz clic para seleccionar un archivo
               </p>
               <p className="mt-2 text-xs text-gray-500">
@@ -121,11 +121,11 @@ export const AudioUploader: React.FC<AudioUploaderProps> = ({
             </div>
           </label>
         ) : (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <File className="w-10 h-10 text-medical" />
-              <div>
-                <p className="text-sm font-medium text-gray-900">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+              <File className="w-8 h-8 sm:w-10 sm:h-10 text-medical flex-shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-900 truncate">
                   {selectedFile.name}
                 </p>
                 <p className="text-xs text-gray-500">
@@ -136,9 +136,9 @@ export const AudioUploader: React.FC<AudioUploaderProps> = ({
             {!disabled && (
               <button
                 onClick={clearFile}
-                className="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-full hover:bg-gray-100"
+                className="p-1.5 sm:p-2 text-gray-400 hover:text-red-500 transition-colors rounded-full hover:bg-gray-100 flex-shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
           </div>

@@ -116,10 +116,10 @@ export const PatientForm: React.FC<PatientFormProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <div className="flex items-center space-x-3 mb-6">
-        <User className="w-6 h-6 text-medical" />
-        <h2 className="text-xl font-bold text-gray-900">
+    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+      <div className="flex items-center space-x-2 sm:space-x-3 mb-4 sm:mb-6">
+        <User className="w-5 h-5 sm:w-6 sm:h-6 text-medical flex-shrink-0" />
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900">
           Información del Paciente
         </h2>
       </div>
@@ -312,27 +312,27 @@ export const PatientForm: React.FC<PatientFormProps> = ({
 
         {/* Description Section - Editable Sections */}
         {sections.length > 0 && (
-          <div className="pt-6 border-t mt-6">
-            <div className="flex items-center space-x-2 mb-4">
-              <FileText className="w-5 h-5 text-medical" />
-              <h3 className="text-lg font-semibold text-gray-900">
+          <div className="pt-4 sm:pt-6 border-t mt-4 sm:mt-6">
+            <div className="flex items-center space-x-2 mb-3 sm:mb-4">
+              <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-medical flex-shrink-0" />
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                 Descripción del Informe
               </h3>
             </div>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4 leading-relaxed">
               Revise y edite las secciones extraídas de la transcripción antes de generar el informe.
             </p>
-            <div className="space-y-4 bg-gray-50 p-4 rounded-lg">
+            <div className="space-y-3 sm:space-y-4 bg-gray-50 p-3 sm:p-4 rounded-lg">
               {sections.map((section, index) => (
-                <div key={index} className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-900">
+                <div key={index} className="space-y-1.5 sm:space-y-2">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-900">
                     {section.name}:
                   </label>
                   <textarea
                     value={section.content}
                     onChange={(e) => handleSectionChange(index, e.target.value)}
                     disabled={disabled}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-medical disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-700 leading-relaxed"
+                    className="w-full px-2.5 sm:px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-medical disabled:bg-gray-100 disabled:cursor-not-allowed text-gray-700 leading-relaxed"
                     rows={2}
                     placeholder={`Descripción de ${section.name}`}
                   />
@@ -343,14 +343,14 @@ export const PatientForm: React.FC<PatientFormProps> = ({
         )}
 
         {/* Conclusions Section */}
-        <div className="pt-6 border-t">
-          <div className="flex items-center space-x-2 mb-4">
-            <FileText className="w-5 h-5 text-medical" />
-            <h3 className="text-lg font-semibold text-gray-900">
+        <div className="pt-4 sm:pt-6 border-t">
+          <div className="flex items-center space-x-2 mb-3 sm:mb-4">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-medical flex-shrink-0" />
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
               Conclusiones
             </h3>
           </div>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4 leading-relaxed">
             Escriba las conclusiones del examen médico. Este campo es opcional.
           </p>
           <textarea
@@ -359,17 +359,17 @@ export const PatientForm: React.FC<PatientFormProps> = ({
             onChange={handleChange}
             disabled={disabled}
             placeholder="Ejemplo: Vejiga de contenido normal sin alteraciones evidentes."
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent resize-y disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full px-2.5 sm:px-3 py-2 sm:py-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-medical focus:border-transparent resize-y disabled:bg-gray-100 disabled:cursor-not-allowed"
             rows={3}
           />
         </div>
 
         {/* Submit Button */}
-        <div className="pt-4">
+        <div className="pt-3 sm:pt-4">
           <button
             type="submit"
             disabled={disabled}
-            className="w-full px-6 py-3 bg-medical text-white font-medium rounded-lg hover:bg-medical-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-medical disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full px-4 sm:px-6 py-2.5 sm:py-3 bg-medical text-white text-sm sm:text-base font-medium rounded-lg hover:bg-medical-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-medical disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {disabled ? 'Generando Informe...' : 'Generar Informe Médico'}
           </button>
