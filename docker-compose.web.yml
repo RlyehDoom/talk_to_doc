@@ -125,7 +125,7 @@ services:
       - ENABLE_GPU=false
 
       # Deepgram Configuration
-      - DEEPGRAM_API_KEY=d136400b4e223b6fd11fb770a8dbf0bcb3dc2c3b
+      - DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY}
       - DEEPGRAM_LANGUAGE=es
 
       # Ollama Configuration

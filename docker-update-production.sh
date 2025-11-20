@@ -75,6 +75,8 @@ services:
   web-app:
     image: $FULL_IMAGE:latest
     build: null
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 EOF
 else
     echo -e "${GREEN}✓ Using .env.production for configuration${NC}"
@@ -90,6 +92,8 @@ services:
   web-app:
     image: $FULL_IMAGE:latest
     build: null
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       # Transcription Service Selection
       - TRANSCRIPTION_SERVICE=${TRANSCRIPTION_SERVICE:-deepgram}
