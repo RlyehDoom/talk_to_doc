@@ -81,9 +81,6 @@ EOF
 else
     echo -e "${GREEN}✓ Using .env.production for configuration${NC}"
 
-    # Load all environment variables from .env.production
-    export $(grep -v '^#' .env.production | xargs)
-
     # Create override with all environment variables from .env.production
     # This ensures .env.production values override docker-compose.web.yml hardcoded values
     cat > docker-compose.override.yml << EOF
@@ -139,15 +136,29 @@ services:
       - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:--1}
 EOF
 
-    echo -e "${GREEN}✓ Production environment variables loaded (including LLM_METADATA_MODEL=${LLM_METADATA_MODEL})${NC}"
+    # Extract and show LLM_METADATA_MODEL from .env.production
+    LLM_MODEL_VALUE=$(grep "^LLM_METADATA_MODEL=" .env.production | cut -d'=' -f2)
+    echo -e "${GREEN}✓ Production environment variables loaded (including LLM_METADATA_MODEL=${LLM_MODEL_VALUE})${NC}"
 fi
 
-if docker compose -f docker-compose.web.yml -f docker-compose.override.yml up -d web-app; then
-    echo -e "${GREEN}✓ Container started${NC}"
+if [ -f ".env.production" ]; then
+    # Use --env-file to load .env.production
+    if docker compose -f docker-compose.web.yml -f docker-compose.override.yml --env-file .env.production up -d web-app; then
+        echo -e "${GREEN}✓ Container started${NC}"
+    else
+        echo -e "${RED}ERROR: Failed to start container!${NC}"
+        rm -f docker-compose.override.yml
+        exit 1
+    fi
 else
-    echo -e "${RED}ERROR: Failed to start container!${NC}"
-    rm -f docker-compose.override.yml
-    exit 1
+    # No .env.production, use defaults
+    if docker compose -f docker-compose.web.yml -f docker-compose.override.yml up -d web-app; then
+        echo -e "${GREEN}✓ Container started${NC}"
+    else
+        echo -e "${RED}ERROR: Failed to start container!${NC}"
+        rm -f docker-compose.override.yml
+        exit 1
+    fi
 fi
 
 # Clean up override file

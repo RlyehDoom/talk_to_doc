@@ -18,16 +18,16 @@ fi
 # Create necessary directories
 mkdir -p data/uploads logs
 
-# Load .env.dev if it exists
+# Check for .env.dev
 if [ -f ".env.dev" ]; then
     echo "Loading development environment from .env.dev..."
-    export $(grep -v '^#' .env.dev | xargs)
+    # Use --env-file to properly load environment variables
+    docker compose -f docker-compose.web.yml --profile dev --env-file .env.dev up -d web-dev
 else
     echo "WARNING: .env.dev not found! Create it with your DEEPGRAM_API_KEY"
+    echo "Starting development container with default values..."
+    docker compose -f docker-compose.web.yml --profile dev up -d web-dev
 fi
-
-echo "Starting development container with hot reload..."
-docker compose -f docker-compose.web.yml --profile dev up -d web-dev
 
 echo ""
 echo "========================================"
