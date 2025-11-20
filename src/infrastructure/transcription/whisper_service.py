@@ -21,8 +21,23 @@ from ...domain.value_objects.audio_metadata import (
 from ...domain.exceptions import ValidationError
 from ..config import settings
 from .transcription_postprocessor import TranscriptionPostProcessor
+from .llm_postprocessor import LLMPostProcessor
+from .llm_metadata_extractor import LLMMetadataExtractor
+import logging
 
 logger = structlog.get_logger()
+
+# Reduce Whisper's verbose logging
+logging.getLogger("whisper").setLevel(logging.WARNING)
+logging.getLogger("faster_whisper").setLevel(logging.WARNING)
+
+# Disable Numba JIT compilation warnings and verbose output
+logging.getLogger("numba").setLevel(logging.ERROR)
+import os
+os.environ["NUMBA_DISABLE_JIT"] = "0"  # Keep JIT enabled but reduce output
+os.environ["NUMBA_WARNINGS"] = "0"     # Disable warnings
+import warnings
+warnings.filterwarnings("ignore", category=Warning, module="numba")
 
 # Veterinary-specific prompt to guide Whisper towards correct terminology
 # Comprehensive prompt with medical terms, patient data format, and common phrases
@@ -117,12 +132,26 @@ class WhisperTranscriptionService(AudioTranscriptionService):
         self.model: Optional[Whisper] = None
         self._supported_formats = ["mp3", "wav", "m4a", "flac", "ogg", "mp4", "webm"]
         self._postprocessor = TranscriptionPostProcessor()
+        self._llm_postprocessor = LLMPostProcessor(
+            enabled=settings.enable_llm_postprocessing,
+            model=settings.llm_model,
+            ollama_url=settings.llm_ollama_url,
+            timeout=settings.llm_timeout,
+        )
+        self._metadata_extractor = LLMMetadataExtractor(
+            enabled=settings.enable_llm_metadata_extraction,
+            model=settings.llm_metadata_model,
+            ollama_url=settings.llm_metadata_ollama_url,
+            timeout=settings.llm_metadata_timeout,
+        )
 
         logger.info(
             "Initialized Whisper service",
             model_size=self.model_size,
             device=self.device,
             postprocessing_enabled=True,
+            llm_postprocessing_enabled=settings.enable_llm_postprocessing,
+            llm_metadata_extraction_enabled=settings.enable_llm_metadata_extraction,
         )
 
     def _load_model(self) -> Whisper:
@@ -223,21 +252,21 @@ class WhisperTranscriptionService(AudioTranscriptionService):
                 # Veterinary-specific prompt to guide transcription
                 "initial_prompt": VETERINARY_PROMPT,
 
-                # Quality optimization parameters
+                # Quality optimization parameters (balanced for speed)
                 "task": "transcribe",                    # Force transcription (not translation)
                 "temperature": 0.0,                      # Maximum consistency, no randomness
-                "beam_size": 10,                         # Larger beam search (default: 5)
-                "best_of": 10,                           # Consider more candidates (default: 5)
-                "patience": 2.0,                         # Wait for better results
+                "beam_size": 5,                          # Balanced beam search (faster, good quality)
+                "best_of": 5,                            # Balanced candidates (faster, good quality)
+                "patience": 1.5,                         # Reduced wait time (faster)
                 "length_penalty": 1.0,                   # Don't penalize longer outputs
 
                 # Quality detection parameters
-                "compression_ratio_threshold": 2.0,      # Detect repetitions (default: 2.4)
+                "compression_ratio_threshold": 1.5,      # Detect repetitions (lowered from 2.0 to be more aggressive)
                 "logprob_threshold": -1.0,               # Detect low confidence (default: -1.0)
                 "no_speech_threshold": 0.5,              # Detect silence/noise (default: 0.6)
 
                 # Context parameters
-                "condition_on_previous_text": True,      # Use context from previous segments
+                "condition_on_previous_text": False,     # Disable context to prevent repetition loops
 
                 # Performance optimization (use FP16 on GPU for speed)
                 "fp16": True if self.device == "cuda" else False,
@@ -272,9 +301,68 @@ class WhisperTranscriptionService(AudioTranscriptionService):
             # Extract detected language
             detected_language = result.get("language", language)
 
-            # Apply post-processing to full text
+            # ===================================================================
+            # TRANSCRIPTION PROCESSING PIPELINE
+            # ===================================================================
+
+            # Step 1: Raw Whisper output
             raw_text = result["text"].strip()
+            log.info("=" * 80)
+            log.info("📝 TRANSCRIPTION PROCESSING PIPELINE")
+            log.info("=" * 80)
+            log.info(
+                "Step 1: RAW Whisper Output",
+                text_length=len(raw_text),
+                text_preview=raw_text[:200] + ("..." if len(raw_text) > 200 else "")
+            )
+            print(f"\n{'='*80}")
+            print(f"📝 STEP 1: RAW WHISPER OUTPUT")
+            print(f"{'='*80}")
+            print(f"{raw_text[:500]}{'...' if len(raw_text) > 500 else ''}\n")
+
+            # Step 2: Basic post-processing (dictionary corrections)
             corrected_text = self._postprocessor.process(raw_text)
+            text_changed = raw_text != corrected_text
+            log.info(
+                "Step 2: Basic Post-Processing",
+                corrections_applied=text_changed,
+                text_length=len(corrected_text),
+                text_preview=corrected_text[:200] + ("..." if len(corrected_text) > 200 else "")
+            )
+            if text_changed:
+                print(f"\n{'='*80}")
+                print(f"📝 STEP 2: BASIC POST-PROCESSING (Dictionary Corrections)")
+                print(f"{'='*80}")
+                print(f"{corrected_text[:500]}{'...' if len(corrected_text) > 500 else ''}\n")
+
+            # Step 3: LLM post-processing for intelligent corrections (if enabled)
+            text_before_llm = corrected_text
+            corrected_text = await self._llm_postprocessor.process(corrected_text)
+            llm_changed = text_before_llm != corrected_text
+
+            if settings.enable_llm_postprocessing:
+                log.info(
+                    "Step 3: LLM Post-Processing",
+                    corrections_applied=llm_changed,
+                    text_length=len(corrected_text),
+                    text_preview=corrected_text[:200] + ("..." if len(corrected_text) > 200 else "")
+                )
+                if llm_changed:
+                    print(f"\n{'='*80}")
+                    print(f"🤖 STEP 3: LLM POST-PROCESSING (Intelligent Corrections)")
+                    print(f"{'='*80}")
+                    print(f"{corrected_text[:500]}{'...' if len(corrected_text) > 500 else ''}\n")
+                else:
+                    print(f"\n⚠️  LLM did not make changes to the text\n")
+
+            print(f"\n{'='*80}")
+            print(f"✅ FINAL TRANSCRIPTION")
+            print(f"{'='*80}")
+            print(f"{corrected_text}\n")
+            print(f"{'='*80}\n")
+
+            # Step 4: Extract metadata with LLM (if enabled)
+            extracted_metadata = await self._metadata_extractor.extract_metadata(corrected_text)
 
             # Build transcription segments with post-processing
             segments = []
@@ -283,13 +371,36 @@ class WhisperTranscriptionService(AudioTranscriptionService):
                 raw_segment_text = segment_data["text"].strip()
                 corrected_segment_text = self._postprocessor.process(raw_segment_text)
 
-                segment = TranscriptionSegment(
-                    text=corrected_segment_text,
-                    start_time=segment_data["start"],
-                    end_time=segment_data["end"],
-                    confidence=1.0,  # Whisper doesn't provide per-segment confidence
-                )
-                segments.append(segment)
+                # Validate timestamps to avoid ValueError
+                start_time = segment_data["start"]
+                end_time = segment_data["end"]
+
+                # Skip segments with invalid timestamps
+                if end_time <= start_time:
+                    log.warning(
+                        "Skipping segment with invalid timestamps",
+                        start_time=start_time,
+                        end_time=end_time,
+                        text_preview=corrected_segment_text[:50]
+                    )
+                    continue
+
+                try:
+                    segment = TranscriptionSegment(
+                        text=corrected_segment_text,
+                        start_time=start_time,
+                        end_time=end_time,
+                        confidence=1.0,  # Whisper doesn't provide per-segment confidence
+                    )
+                    segments.append(segment)
+                except ValueError as e:
+                    log.warning(
+                        "Failed to create segment, skipping",
+                        error=str(e),
+                        start_time=start_time,
+                        end_time=end_time
+                    )
+                    continue
 
             # Get audio metadata
             audio_metadata = AudioMetadata(
@@ -303,6 +414,7 @@ class WhisperTranscriptionService(AudioTranscriptionService):
             )
 
             # Create transcription entity
+            # Note: segments list may be empty if all segments had invalid timestamps
             transcription = Transcription(
                 audio_metadata=audio_metadata,
                 full_text=corrected_text,  # Use post-processed text
@@ -310,7 +422,14 @@ class WhisperTranscriptionService(AudioTranscriptionService):
                 language=detected_language,
                 processing_time_seconds=processing_time,
                 model_version=f"whisper-{self.model_size}+postprocessing",
+                metadata=extracted_metadata,  # LLM-extracted metadata
             )
+
+            if len(segments) == 0 and len(result.get("segments", [])) > 0:
+                log.warning(
+                    "All segments had invalid timestamps, returning transcription without segments",
+                    total_attempted_segments=len(result.get("segments", []))
+                )
 
             log.info(
                 "Transcription completed successfully",

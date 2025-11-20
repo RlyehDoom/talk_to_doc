@@ -7,6 +7,7 @@ import { ErrorMessage } from './ErrorMessage';
 import { TranscriptionView } from './TranscriptionView';
 import { PatientForm } from './PatientForm';
 import { ReportView } from './ReportView';
+import { SystemErrorPanel, type SystemError } from './SystemErrorPanel';
 import { apiClient } from '../services/api';
 import type {
   AppState,
@@ -21,6 +22,7 @@ export function Home() {
     stage: ProcessingStageEnum.IDLE,
     progress: 0,
   });
+  const [systemErrors, setSystemErrors] = useState<SystemError[]>([]);
 
   // Function to reset application state completely
   const handleReset = () => {
@@ -28,6 +30,17 @@ export function Home() {
       stage: ProcessingStageEnum.IDLE,
       progress: 0,
     });
+    setSystemErrors([]);
+  };
+
+  // Function to handle extraction errors from PatientForm
+  const handleExtractionErrors = (errors: SystemError[]) => {
+    setSystemErrors((prev) => [...prev, ...errors]);
+  };
+
+  // Function to dismiss system errors
+  const handleDismissSystemErrors = () => {
+    setSystemErrors([]);
   };
 
   // Function to go back to patient form (keeping transcription)
@@ -69,11 +82,25 @@ export function Home() {
       // Automatically start transcription
       await handleTranscribe(uploadResponse);
     } catch (error) {
+      const enhancedError = error as Error & { details?: string; status?: number };
+      const errorMessage = enhancedError.message || 'Error al subir el archivo';
+
       setState({
         stage: ProcessingStageEnum.ERROR,
-        error: error instanceof Error ? error.message : 'Error al subir el archivo',
+        error: errorMessage,
         progress: 0,
       });
+
+      // Add to system errors with details
+      setSystemErrors((prev) => [
+        ...prev,
+        {
+          type: 'processing',
+          message: 'Error al subir el archivo de audio',
+          details: enhancedError.details || errorMessage,
+          timestamp: new Date(),
+        },
+      ]);
     }
   };
 
@@ -96,10 +123,24 @@ export function Home() {
         progress: 100,
       }));
     } catch (error) {
+      const enhancedError = error as Error & { details?: string; status?: number };
+      const errorMessage = enhancedError.message || 'Error al transcribir el audio';
+
+      // Add system error with detailed information
+      setSystemErrors((prev) => [
+        ...prev,
+        {
+          type: 'processing',
+          message: 'Error durante la transcripción del audio',
+          details: enhancedError.details || errorMessage,
+          timestamp: new Date(),
+        },
+      ]);
+
       setState((prev) => ({
         ...prev,
         stage: ProcessingStageEnum.ERROR,
-        error: error instanceof Error ? error.message : 'Error al transcribir el audio',
+        error: errorMessage,
         progress: 0,
       }));
     }
@@ -122,12 +163,26 @@ export function Home() {
         progress: 100,
       }));
     } catch (error) {
+      const enhancedError = error as Error & { details?: string; status?: number };
+      const errorMessage = enhancedError.message || 'Error al generar el informe';
+
       setState((prev) => ({
         ...prev,
         stage: ProcessingStageEnum.ERROR,
-        error: error instanceof Error ? error.message : 'Error al generar el informe',
+        error: errorMessage,
         progress: 0,
       }));
+
+      // Add system error with detailed information
+      setSystemErrors((prev) => [
+        ...prev,
+        {
+          type: 'processing',
+          message: 'Error al generar el informe médico',
+          details: enhancedError.details || errorMessage,
+          timestamp: new Date(),
+        },
+      ]);
     }
   };
 
@@ -146,6 +201,17 @@ export function Home() {
             onDismiss={() =>
               setState((prev) => ({ ...prev, error: undefined }))
             }
+          />
+        </div>
+      )}
+
+      {/* System Errors Panel */}
+      {systemErrors.length > 0 && (
+        <div className="mb-4 sm:mb-6">
+          <SystemErrorPanel
+            errors={systemErrors}
+            onDismiss={handleDismissSystemErrors}
+            hasTranscription={!!state.transcription}
           />
         </div>
       )}
@@ -221,7 +287,9 @@ export function Home() {
               <PatientForm
                 transcriptionId={state.transcription.id}
                 transcriptionText={state.transcription.text}
+                patientMetadata={state.transcription.patient_metadata}
                 onSubmit={handleGenerateReport}
+                onExtractionErrors={handleExtractionErrors}
                 disabled={
                   state.stage === ProcessingStageEnum.GENERATING_REPORT
                 }

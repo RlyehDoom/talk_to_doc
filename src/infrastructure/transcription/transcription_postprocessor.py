@@ -142,11 +142,26 @@ class TranscriptionPostProcessor:
 
             # Check if word needs correction
             if clean_word in self._word_corrections:
-                # Preserve original punctuation
+                # Get correction from dictionary
                 corrected = self._word_corrections[clean_word]
-                # Preserve capitalization
-                if word[0].isupper():
+
+                # Debug logging for specific word
+                if clean_word == "vaso":
+                    logger.info(
+                        "🔍 DEBUG: Processing 'vaso'",
+                        original_word=word,
+                        clean_word=clean_word,
+                        dictionary_correction=corrected,
+                        first_char_upper=word[0].isupper() if word else False,
+                    )
+
+                # Preserve capitalization from original word
+                if word and word[0].isupper():
                     corrected = corrected.capitalize()
+                elif word and word[0].islower():
+                    # If original word starts with lowercase, make correction lowercase too
+                    corrected = corrected.lower()
+
                 # Reattach punctuation
                 for char in word:
                     if char in '.,;:!?¿¡()"' and char not in corrected:
@@ -154,6 +169,15 @@ class TranscriptionPostProcessor:
                             corrected = char + corrected
                         else:
                             corrected = corrected + char
+
+                # Debug logging for specific word
+                if clean_word == "vaso":
+                    logger.info(
+                        "✅ DEBUG: Corrected 'vaso'",
+                        original=word,
+                        corrected=corrected,
+                    )
+
                 corrected_words.append(corrected)
             else:
                 corrected_words.append(word)

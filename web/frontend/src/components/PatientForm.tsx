@@ -1,22 +1,27 @@
 import { useState, useEffect } from 'react';
 import { User, Calendar, FileText } from 'lucide-react';
-import type { GenerateReportRequest } from '../types';
+import type { GenerateReportRequest, PatientMetadata } from '../types';
 import { Species as SpeciesEnum, Sex as SexEnum, ReportType as ReportTypeEnum } from '../types';
 import { extractPatientData } from '../utils/extractPatientData';
 import { extractSections, type ExtractedSection } from '../utils/extractSections';
+import type { SystemError } from './SystemErrorPanel';
 
 interface PatientFormProps {
   transcriptionId?: string;
   transcriptionText?: string;
+  patientMetadata?: PatientMetadata;
   onSubmit: (request: GenerateReportRequest) => void;
   disabled?: boolean;
+  onExtractionErrors?: (errors: SystemError[]) => void;
 }
 
 export const PatientForm: React.FC<PatientFormProps> = ({
   transcriptionId,
   transcriptionText,
+  patientMetadata,
   onSubmit,
   disabled = false,
+  onExtractionErrors,
 }) => {
   const [formData, setFormData] = useState<Partial<GenerateReportRequest>>({
     transcription_id: transcriptionId,
@@ -40,24 +45,100 @@ export const PatientForm: React.FC<PatientFormProps> = ({
   const extractConclusions = (text: string): string => {
     if (!text) return '';
 
+    const lowerText = text.toLowerCase();
+
     // Look for conclusion keywords in Spanish
-    const conclusionPattern = /(?:conclusi[oó]n|conclusiones|diagn[oó]stico|impresi[oó]n diagn[oó]stica)[:\s]+(.+?)(?=\.|$)/i;
-    const match = text.match(conclusionPattern);
+    // Capture everything after "conclusión:" or "conclusiones:" until end of text
+    const conclusionPattern = /(?:conclusi[oó]n|conclusiones)[:\s,]+(.+?)$/is;
+    const match = lowerText.match(conclusionPattern);
+
+    console.log('🔍 Extracting conclusions:', {
+      textLength: text.length,
+      lowerTextSample: lowerText.substring(Math.max(0, lowerText.length - 100)),
+      patternMatched: !!match,
+      matchGroups: match ? match.length : 0,
+    });
 
     if (match && match[1]) {
-      return match[1].trim();
+      // Get the original case text from the position found
+      const matchIndex = lowerText.indexOf(match[0]);
+      const conclusionStart = lowerText.indexOf(match[1], matchIndex);
+      const originalConclusion = text.substring(conclusionStart).trim();
+
+      console.log('✅ Conclusion extracted:', {
+        matchedText: match[0],
+        capturedGroup: match[1],
+        originalConclusion: originalConclusion,
+      });
+
+      // Clean up conclusion text (remove trailing punctuation like periods if it's too long)
+      return originalConclusion;
     }
 
+    console.log('⚠️ No conclusion pattern matched');
     return '';
   };
 
   // Auto-fill form fields when transcription text is available
   useEffect(() => {
     if (transcriptionText) {
-      const extractedData = extractPatientData(transcriptionText);
-      const extractedSections = extractSections(transcriptionText);
-      const extractedConclusions = extractConclusions(transcriptionText);
+      const errors: SystemError[] = [];
+      let extractedData: any = {};
+      let extractedSections: ExtractedSection[] = [];
+      let extractedConclusions = '';
 
+      // Priority 1: Use LLM-extracted metadata from backend if available
+      if (patientMetadata) {
+        console.log('✓ Using LLM-extracted patient metadata from backend', patientMetadata);
+        extractedData = patientMetadata;
+      } else {
+        // Priority 2: Fallback to frontend regex extraction
+        try {
+          extractedData = extractPatientData(transcriptionText);
+          console.log('✓ Patient data extraction (regex) successful', extractedData);
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+          console.error('✗ Patient data extraction failed:', error);
+          errors.push({
+            type: 'extraction',
+            message: 'No se pudieron extraer los datos del paciente de la transcripción',
+            details: `Error: ${errorMessage}\n\nTranscripción (primeros 200 caracteres):\n${transcriptionText.substring(0, 200)}...`,
+            timestamp: new Date(),
+          });
+        }
+      }
+
+      // Try to extract sections
+      try {
+        extractedSections = extractSections(transcriptionText);
+        console.log('✓ Sections extraction successful:', extractedSections.length, 'sections found');
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+        console.error('✗ Sections extraction failed:', error);
+        errors.push({
+          type: 'extraction',
+          message: 'No se pudieron extraer las secciones del informe de la transcripción',
+          details: `Error: ${errorMessage}`,
+          timestamp: new Date(),
+        });
+      }
+
+      // Try to extract conclusions
+      try {
+        extractedConclusions = extractConclusions(transcriptionText);
+        console.log('✓ Conclusions extraction successful');
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+        console.error('✗ Conclusions extraction failed:', error);
+        errors.push({
+          type: 'extraction',
+          message: 'No se pudieron extraer las conclusiones de la transcripción',
+          details: `Error: ${errorMessage}`,
+          timestamp: new Date(),
+        });
+      }
+
+      // Update form data (even if some extractions failed)
       setFormData((prev) => ({
         ...prev,
         transcription_id: transcriptionId,
@@ -75,8 +156,14 @@ export const PatientForm: React.FC<PatientFormProps> = ({
       }));
 
       setSections(extractedSections);
+
+      // Report errors to parent component
+      if (errors.length > 0 && onExtractionErrors) {
+        onExtractionErrors(errors);
+      }
     }
-  }, [transcriptionText, transcriptionId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transcriptionText, transcriptionId, patientMetadata]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>

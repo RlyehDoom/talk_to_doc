@@ -14,10 +14,25 @@ services:
     restart: unless-stopped
     environment:
       # Whisper Configuration
-      - WHISPER_MODEL_SIZE=base
+      - WHISPER_MODEL_SIZE=small
       - WHISPER_DEVICE=cpu
       - WHISPER_LANGUAGE=es
       - ENABLE_GPU=false
+
+      # Ollama Configuration
+      - USE_INTERNAL_OLLAMA=false  # Set to true to use Ollama inside container, false to use host Ollama
+
+      # LLM Post-Processing (Ollama)
+      - ENABLE_LLM_POSTPROCESSING=false
+      - LLM_MODEL=llama3.2:1b
+      - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_TIMEOUT=30.0
+
+      # LLM Metadata Extraction (Ollama)
+      - ENABLE_LLM_METADATA_EXTRACTION=true
+      - LLM_METADATA_MODEL=gemma3n:e2b
+      - LLM_METADATA_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_METADATA_TIMEOUT=120.0
 
       # API Configuration
       - API_HOST=0.0.0.0
@@ -36,6 +51,7 @@ services:
       - LOG_FORMAT=json
     ports:
       - "8082:8082"
+      # - "11434:11434"  # Uncomment to expose Ollama API
     volumes:
       # Mount data directory for persistence
       - ./data:/app/data
@@ -43,6 +59,8 @@ services:
       - ./logs:/app/logs
       # Mount cache directory for Whisper models
       - whisper-cache:/app/cache
+      # Mount Ollama models directory for persistence
+      - ollama-models:/root/.ollama
       # Optional: mount custom templates
       - ./templates:/app/templates
     networks:
@@ -95,11 +113,33 @@ services:
     image: talk-to-doc-web:dev
     restart: unless-stopped
     environment:
+      # Transcription Service Selection
+      - TRANSCRIPTION_SERVICE=deepgram  # whisper or deepgram
+
       # Whisper Configuration
-      - WHISPER_MODEL_SIZE=base  # Balanced quality/speed for development (70-75% accuracy, 2-3x audio duration)
+      - WHISPER_MODEL_SIZE=base  # Fast model, LLM will correct errors
       - WHISPER_DEVICE=cpu
       - WHISPER_LANGUAGE=es
       - ENABLE_GPU=false
+
+      # Deepgram Configuration
+      - DEEPGRAM_API_KEY=d136400b4e223b6fd11fb770a8dbf0bcb3dc2c3b
+      - DEEPGRAM_LANGUAGE=es
+
+      # Ollama Configuration
+      - USE_INTERNAL_OLLAMA=false  # Set to true to use Ollama inside container, false to use host Ollama
+
+      # LLM Post-Processing (Ollama) - Disabled for Deepgram (already high quality)
+      - ENABLE_LLM_POSTPROCESSING=false
+      - LLM_MODEL=llama3.2:1b
+      - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_TIMEOUT=30.0
+
+      # LLM Metadata Extraction (Ollama)
+      - ENABLE_LLM_METADATA_EXTRACTION=true
+      - LLM_METADATA_MODEL=gemma3n:e2b
+      - LLM_METADATA_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_METADATA_TIMEOUT=120.0
 
       # API Configuration
       - API_HOST=0.0.0.0
@@ -119,18 +159,25 @@ services:
 
       # Development
       - PYTHONPATH=/app
+
+      # Ollama Configuration - Keep model in memory permanently
+      - OLLAMA_KEEP_ALIVE=-1
     ports:
       - "8082:8082"  # Backend API
       - "3001:3000"  # Vite dev server
+      # - "11434:11434"  # Ollama API (commented to avoid port conflicts - Ollama works internally)
     volumes:
       # Mount source code for hot reload
       - ./src:/app/src
       - ./web/api:/app/web/api
       - ./web/frontend/src:/app/web/frontend/src
       - ./tests:/app/tests
+      - ./templates:/app/templates
       - ./data:/app/data
       - ./logs:/app/logs
       - whisper-cache:/app/cache
+      # Ollama models directory
+      - ollama-models:/root/.ollama
       # Node modules
       - web-frontend-node-modules:/app/web/frontend/node_modules
     networks:
@@ -171,5 +218,7 @@ networks:
 volumes:
   whisper-cache:
     name: talk-to-doc-whisper-cache
+  ollama-models:
+    name: talk-to-doc-ollama-models
   web-frontend-node-modules:
     name: talk-to-doc-frontend-node-modules

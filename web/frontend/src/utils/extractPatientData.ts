@@ -17,20 +17,35 @@ export interface ExtractedPatientData {
 
 /**
  * Extract patient name from transcription
- * Looks for patterns like "paciente: [name]" or just the first word(s)
+ * Looks for patterns like "nombre [name]", "paciente: [name]", or first word before comma
  */
 const extractPatientName = (text: string): string | undefined => {
   const lowerText = text.toLowerCase();
 
-  // Pattern: "paciente: [name]" or "paciente [name]"
+  // Pattern 1: "nombre [name]" (most common in reports)
+  const nameMatch = lowerText.match(/nombre[:\s]+([a-záéíóúñ]+)/i);
+  if (nameMatch) {
+    console.log('🐕 Patient name extracted (Pattern 1 - nombre):', nameMatch[1]);
+    return capitalize(nameMatch[1]);
+  }
+
+  // Pattern 2: "paciente: [name]" or "paciente [name]"
   const patientMatch = lowerText.match(/paciente[:\s]+([a-záéíóúñ]+)/i);
-  if (patientMatch) return capitalize(patientMatch[1]);
+  if (patientMatch) {
+    console.log('🐕 Patient name extracted (Pattern 2 - paciente):', patientMatch[1]);
+    return capitalize(patientMatch[1]);
+  }
 
-  // Pattern: First word before comma (common in veterinary reports)
+  // Pattern 3: First word before comma (fallback, common in veterinary reports)
   // Example: "curoy, canino, raza mestiza..."
-  const firstWordMatch = text.match(/^([a-záéíóúñ]+)/i);
-  if (firstWordMatch) return capitalize(firstWordMatch[1]);
+  // Only use if word is followed by comma and species keywords
+  const firstWordMatch = text.match(/^([a-záéíóúñ]+),\s*(?:canin[oa]|felin[oa]|equin[oa]|bovin[oa])/i);
+  if (firstWordMatch) {
+    console.log('🐕 Patient name extracted (Pattern 3 - first word before comma):', firstWordMatch[1]);
+    return capitalize(firstWordMatch[1]);
+  }
 
+  console.log('⚠️ No patient name pattern matched');
   return undefined;
 };
 
@@ -72,11 +87,12 @@ const extractBreed = (text: string): string | undefined => {
 
   // Pattern 1: "raza/rasa [breed]" (most explicit and direct)
   // Matches: "raza mestiza", "rasa labrador", etc.
-  const breedMatch1 = lowerText.match(/\bra[sz]a\s+([a-záéíóúñ]+)/i);
+  // Skip auxiliary verbs like "es" - "raza es canino" should capture "canino", not "es"
+  const breedMatch1 = lowerText.match(/\bra[sz]a\s+(?:es\s+)?([a-záéíóúñ]+)/i);
   if (breedMatch1) {
     const breed = breedMatch1[1].trim();
     // Filter out words that follow "raza" but aren't breed names
-    const excludeWords = ['el', 'la', 'los', 'las', 'de', 'con', 'y', 'del'];
+    const excludeWords = ['el', 'la', 'los', 'las', 'de', 'con', 'y', 'del', 'es'];
     if (breed.length > 0 && !excludeWords.includes(breed.toLowerCase())) {
       console.log('🐕 Breed extracted (Pattern 1):', breed);
       return capitalize(breed);

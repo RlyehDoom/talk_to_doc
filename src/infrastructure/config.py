@@ -31,6 +31,12 @@ class Settings(BaseSettings):
         description="Version of the MCP server",
     )
 
+    # Transcription Service Selection
+    transcription_service: str = Field(
+        default="deepgram",
+        description="Transcription service to use (whisper or deepgram)",
+    )
+
     # Whisper Configuration
     whisper_model_size: str = Field(
         default="medium",
@@ -44,6 +50,16 @@ class Settings(BaseSettings):
     whisper_language: str = Field(
         default="es",
         description="Default language for transcription (ISO 639-1 code)",
+    )
+
+    # Deepgram Configuration
+    deepgram_api_key: Optional[str] = Field(
+        default=None,
+        description="Deepgram API key for cloud transcription",
+    )
+    deepgram_language: str = Field(
+        default="es",
+        description="Default language for Deepgram transcription (ISO 639-1 code)",
     )
 
     # Audio Processing
@@ -92,6 +108,60 @@ class Settings(BaseSettings):
         description="Maximum number of concurrent transcriptions",
         gt=0,
     )
+
+    # Ollama Configuration
+    use_internal_ollama: bool = Field(
+        default=False,
+        description="Use Ollama inside Docker container (true) or external Ollama on host (false)",
+    )
+
+    # LLM Post-Processing
+    enable_llm_postprocessing: bool = Field(
+        default=False,
+        description="Enable LLM-based intelligent post-processing of transcriptions",
+    )
+    llm_model: str = Field(
+        default="llama3.2:1b",
+        description="Ollama model name for post-processing (e.g., llama3.2:1b, phi3:mini)",
+    )
+    llm_ollama_url: str = Field(
+        default="http://host.docker.internal:11434",
+        description="Ollama API URL (use host.docker.internal for external Ollama on host)",
+    )
+    llm_timeout: float = Field(
+        default=30.0,
+        description="LLM request timeout in seconds",
+        gt=0,
+    )
+
+    # LLM Metadata Extraction
+    enable_llm_metadata_extraction: bool = Field(
+        default=True,
+        description="Enable LLM-based metadata extraction from transcriptions",
+    )
+    llm_metadata_model: str = Field(
+        default="gemma2",
+        description="Ollama model name for metadata extraction (e.g., gemma2, llama3.2:3b)",
+    )
+    llm_metadata_ollama_url: str = Field(
+        default="http://host.docker.internal:11434",
+        description="Ollama API URL for metadata extraction (use host.docker.internal for external Ollama on host)",
+    )
+    llm_metadata_timeout: float = Field(
+        default=60.0,
+        description="Metadata extraction request timeout in seconds",
+        gt=0,
+    )
+
+    @field_validator("transcription_service")
+    @classmethod
+    def validate_transcription_service(cls, v: str) -> str:
+        """Validate transcription service."""
+        valid_services = ["whisper", "deepgram"]
+        v_lower = v.lower()
+        if v_lower not in valid_services:
+            raise ValueError(f"transcription_service must be one of {valid_services}")
+        return v_lower
 
     @field_validator("whisper_model_size")
     @classmethod

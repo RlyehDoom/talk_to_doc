@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Dict, Any
 from uuid import UUID, uuid4
 
 from ..value_objects.audio_metadata import AudioMetadata, TranscriptionSegment
@@ -34,6 +34,7 @@ class Transcription:
     processing_time_seconds: float = 0.0
     created_at: datetime = field(default_factory=datetime.now)
     model_version: str = "whisper-base"
+    metadata: Optional[Dict[str, Any]] = None
 
     def __post_init__(self) -> None:
         """Validate transcription data."""
@@ -123,4 +124,5 @@ class Transcription:
             "model_version": self.model_version,
             "created_at": self.created_at.isoformat(),
             "segments_count": len(self.segments),
+            "metadata": self.metadata,
         }

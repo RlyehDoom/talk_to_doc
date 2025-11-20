@@ -80,6 +80,38 @@ python scripts/add_veterinary_term.py --incorrect "prostata" --correct "próstat
 
 **Next Steps**: Start Docker Desktop, run `bash docker-run-web-dev.sh` to test improvements.
 
+### Deepgram Cloud Transcription Service (Nov 2025)
+**Feature**: Alternative cloud-based transcription service for ultra-fast processing.
+
+**Implementation**: Complete strategy pattern for service selection between local (Whisper) and cloud (Deepgram) transcription.
+
+**Key Features**:
+- **Service Selection**: Switch via `TRANSCRIPTION_SERVICE` environment variable (`whisper` or `deepgram`)
+- **Deepgram Nova-2**: Latest model with 1-2 second processing for 3-minute audio
+- **Unified Post-Processing**: Both services use the same 4-stage pipeline (raw → dictionary → LLM → metadata)
+- **Configuration**: API key, language, and timeout settings via environment variables
+- **Auto-fallback**: System defaults to Whisper if Deepgram is unavailable
+
+**Files**:
+- `src/infrastructure/transcription/deepgram_service.py` - Complete Deepgram implementation (373 lines)
+- `src/infrastructure/config.py` - Service selection configuration
+- `web/api/dependencies.py` - Dynamic service factory
+- `DEEPGRAM_INTEGRATION.md` - Complete implementation documentation
+
+**Performance Comparison**:
+- **Whisper base + LLM**: ~3-5 minutes (local, free)
+- **Deepgram Nova-2**: ~1-2 seconds (cloud, paid)
+- **Whisper large-v3**: ~20-30 minutes (deprecated, too slow)
+
+**Quick Switch**:
+```bash
+# Use Deepgram (default, recommended)
+TRANSCRIPTION_SERVICE=deepgram
+
+# Use Whisper (offline/privacy)
+TRANSCRIPTION_SERVICE=whisper
+```
+
 ### UI/UX Improvements (Nov 2025)
 
 **Feature**: Enhanced user interface with professional DOCX styling, improved navigation, and editable conclusions field.

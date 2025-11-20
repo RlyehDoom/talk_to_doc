@@ -56,6 +56,7 @@ def convert_transcription_to_response(transcription: Transcription) -> Transcrip
             sample_rate=transcription.audio_metadata.sample_rate if transcription.audio_metadata else None,
             channels=None,  # Not available in domain AudioMetadata
         ) if transcription.audio_metadata else None,
+        patient_metadata=transcription.metadata,  # LLM-extracted patient data
         created_at=transcription.created_at,
     )
 

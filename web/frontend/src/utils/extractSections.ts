@@ -40,15 +40,15 @@ const extractSectionContent = (text: string, sectionName: string): string => {
   const lowerSectionName = sectionName.toLowerCase();
 
   // Create regex patterns for this section
-  // Pattern 1: "section_name: content" or "section_name, content"
+  // Pattern 1: "section_name: content" until first period (simple case)
   const pattern1 = new RegExp(
-    `${lowerSectionName}[:\\s,]+([^.]+(?:\\.[^.]*?)?)\\.`,
+    `${lowerSectionName}[:\\s,]+([^.]+)\\.`,
     'i'
   );
 
-  // Pattern 2: Look for section name followed by description until next section or period
+  // Pattern 2: Look for section name followed by description until next section, conclusion keywords, or period
   const pattern2 = new RegExp(
-    `${lowerSectionName}[:\\s,]+(.+?)(?=(?:vejiga|uretra|reproductivo|bazo|riñón|estómago|duodeno|yeyuno|íleon|colon|hígado|vesícula|linfonodos|páncreas|adrenal|cavidad|otros|imagen|\\.|$))`,
+    `${lowerSectionName}[:\\s,]+(.+?)(?=(?:vejiga|uretra|reproductivo|bazo|riñón|estómago|duodeno|yeyuno|íleon|colon|hígado|vesícula|linfonodos|páncreas|adrenal|cavidad|otros|imagen|conclusi[oó]n|conclusiones|\\.|$))`,
     'i'
   );
 
@@ -101,10 +101,14 @@ export const extractSections = (transcriptionText: string): ExtractedSection[] =
         content,
         order: index,
       });
+
+      // Debug logging for each extracted section
+      console.log(`📝 Extracted ${sectionName}:`, content);
     }
   });
 
   console.log('📋 Sections extracted:', extractedSections.length, 'from', STANDARD_SECTIONS.length, 'total');
+  console.log('Full transcription text:', transcriptionText);
 
   return extractedSections.sort((a, b) => a.order - b.order);
 };

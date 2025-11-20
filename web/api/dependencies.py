@@ -27,6 +27,7 @@ from src.infrastructure.repositories.in_memory_transcription_repository import (
     InMemoryTranscriptionRepository,
 )
 from src.infrastructure.transcription.whisper_service import WhisperTranscriptionService
+from src.infrastructure.transcription.deepgram_service import DeepgramTranscriptionService
 
 logger = structlog.get_logger()
 
@@ -35,6 +36,7 @@ logger = structlog.get_logger()
 _transcription_repository = None
 _report_repository = None
 _whisper_service = None
+_deepgram_service = None
 
 
 def get_transcription_repository() -> InMemoryTranscriptionRepository:
@@ -83,18 +85,44 @@ async def get_whisper_service() -> WhisperTranscriptionService:
     return _whisper_service
 
 
-async def get_transcription_service(
-    whisper_service: WhisperTranscriptionService = Depends(get_whisper_service),
-) -> AudioTranscriptionService:
-    """Get audio transcription service.
-
-    Args:
-        whisper_service: Whisper service dependency
+async def get_deepgram_service() -> DeepgramTranscriptionService:
+    """Get Deepgram transcription service instance.
 
     Returns:
-        Audio transcription service instance
+        Singleton instance of Deepgram service
     """
-    return whisper_service
+    global _deepgram_service
+    if _deepgram_service is None:
+        _deepgram_service = DeepgramTranscriptionService(
+            api_key=settings.deepgram_api_key,
+            language=settings.deepgram_language,
+        )
+        logger.info(
+            "Initialized Deepgram service",
+            language=settings.deepgram_language,
+        )
+    return _deepgram_service
+
+
+async def get_transcription_service() -> AudioTranscriptionService:
+    """Get audio transcription service based on configuration.
+
+    Returns:
+        Audio transcription service instance (Whisper or Deepgram)
+    """
+    service_type = settings.transcription_service.lower()
+
+    if service_type == "deepgram":
+        logger.info("Using Deepgram transcription service")
+        return await get_deepgram_service()
+    elif service_type == "whisper":
+        logger.info("Using Whisper transcription service")
+        return await get_whisper_service()
+    else:
+        logger.warning(
+            f"Unknown transcription service '{service_type}', defaulting to Whisper"
+        )
+        return await get_whisper_service()
 
 
 async def get_report_generation_service() -> ReportGenerationService:

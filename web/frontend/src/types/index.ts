@@ -42,6 +42,17 @@ export interface TranscriptionSegment {
   text: string;
 }
 
+export interface PatientMetadata {
+  patient_name?: string;
+  species?: string;
+  breed?: string;
+  age?: string;
+  sex?: string;
+  owner_name?: string;
+  exam_date?: string;
+  requesting_doctor?: string;
+}
+
 export interface TranscriptionResponse {
   id: string;
   text: string;
@@ -51,6 +62,7 @@ export interface TranscriptionResponse {
   processing_time_seconds: number;
   segments: TranscriptionSegment[];
   metadata: AudioMetadata;
+  patient_metadata?: PatientMetadata;
   created_at: string;
 }
 

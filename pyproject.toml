@@ -21,6 +21,7 @@ dependencies = [
     "torchaudio>=2.1.0",
     "numpy>=1.24.0",
     "httpx>=0.25.0",
+    "deepgram-sdk>=3.0.0",
 ]
 
 [project.optional-dependencies]

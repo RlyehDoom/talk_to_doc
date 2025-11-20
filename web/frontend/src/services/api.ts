@@ -7,7 +7,6 @@ import type {
   MedicalReportResponse,
   GenerateReportRequest,
   HealthResponse,
-  ErrorResponse,
 } from '../types';
 
 // API base URL configuration
@@ -30,11 +29,54 @@ class APIClient {
     // Add response interceptor for error handling
     this.client.interceptors.response.use(
       (response) => response,
-      (error: AxiosError<ErrorResponse>) => {
+      (error: AxiosError<any>) => {
+        // Try to extract detailed error message from FastAPI response
+        let errorMessage = 'Error desconocido del servidor';
+        let errorDetails = '';
+
         if (error.response?.data) {
-          throw new Error(error.response.data.message || 'API error occurred');
+          // FastAPI error format: { detail: "error message" }
+          if (typeof error.response.data === 'object' && error.response.data.detail) {
+            errorMessage = error.response.data.detail;
+          }
+          // Custom error format: { message: "error message" }
+          else if (error.response.data.message) {
+            errorMessage = error.response.data.message;
+          }
+          // If data is a string, use it directly
+          else if (typeof error.response.data === 'string') {
+            errorMessage = error.response.data;
+          }
+
+          // Add HTTP status to details
+          errorDetails = `Status: ${error.response.status} ${error.response.statusText}`;
+
+          // Add more context if available
+          if (error.config?.url) {
+            errorDetails += `\nEndpoint: ${error.config.method?.toUpperCase()} ${error.config.url}`;
+          }
+        } else if (error.request) {
+          // Request was made but no response received
+          errorMessage = 'No se recibió respuesta del servidor. Verifica tu conexión.';
+          errorDetails = error.message;
+        } else {
+          // Something else happened
+          errorMessage = error.message || 'Error de red';
         }
-        throw new Error(error.message || 'Network error occurred');
+
+        // Create enhanced error object
+        const enhancedError = new Error(errorMessage) as Error & { details?: string; status?: number };
+        enhancedError.details = errorDetails;
+        enhancedError.status = error.response?.status;
+
+        console.error('API Error:', {
+          message: errorMessage,
+          details: errorDetails,
+          status: error.response?.status,
+          originalError: error
+        });
+
+        throw enhancedError;
       }
     );
   }

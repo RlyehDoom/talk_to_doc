@@ -204,6 +204,10 @@ class TranscriptionResponse(BaseModel):
         description="Timestamped segments",
     )
     metadata: AudioMetadataResponse = Field(..., description="Audio metadata")
+    patient_metadata: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="LLM-extracted patient metadata (patient_name, species, breed, age, sex, owner_name, exam_date, requesting_doctor)",
+    )
     created_at: datetime = Field(..., description="Creation timestamp")
 
 
