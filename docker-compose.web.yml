@@ -27,13 +27,13 @@ services:
       # LLM Post-Processing (Ollama)
       - ENABLE_LLM_POSTPROCESSING=false
       - LLM_MODEL=llama3.2:1b
-      - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_OLLAMA_URL=http://localhost:11434  # External Ollama on host (Linux production)
       - LLM_TIMEOUT=30.0
 
       # LLM Metadata Extraction (Ollama)
       - ENABLE_LLM_METADATA_EXTRACTION=true
       - LLM_METADATA_MODEL=gemma3n:e2b
-      - LLM_METADATA_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_METADATA_OLLAMA_URL=http://localhost:11434  # External Ollama on host (Linux production)
       - LLM_METADATA_TIMEOUT=120.0
 
       # API Configuration
@@ -134,13 +134,13 @@ services:
       # LLM Post-Processing (Ollama) - Disabled for Deepgram (already high quality)
       - ENABLE_LLM_POSTPROCESSING=false
       - LLM_MODEL=llama3.2:1b
-      - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host (Windows/Mac dev)
       - LLM_TIMEOUT=30.0
 
       # LLM Metadata Extraction (Ollama)
       - ENABLE_LLM_METADATA_EXTRACTION=true
       - LLM_METADATA_MODEL=gemma3n:e2b
-      - LLM_METADATA_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host
+      - LLM_METADATA_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host (Windows/Mac dev)
       - LLM_METADATA_TIMEOUT=120.0
 
       # API Configuration

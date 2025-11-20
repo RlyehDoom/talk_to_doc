@@ -37,11 +37,11 @@ if [ "$USE_INTERNAL_OLLAMA" = "true" ]; then
         echo "⚠️  Continuing without Ollama - LLM post-processing will be disabled"
     fi
 else
-    echo "🌐 Using EXTERNAL Ollama (from host via host.docker.internal)"
-    echo "⏳ Checking connection to external Ollama..."
-
-    # Extract host from LLM_OLLAMA_URL or use default
+    # Extract host from LLM_METADATA_OLLAMA_URL or use default
     OLLAMA_HOST=$(echo ${LLM_METADATA_OLLAMA_URL:-http://host.docker.internal:11434} | sed 's|http://||' | sed 's|/.*||')
+
+    echo "🌐 Using EXTERNAL Ollama at: http://$OLLAMA_HOST"
+    echo "⏳ Checking connection to external Ollama..."
 
     max_attempts=10
     attempt=0

@@ -126,7 +126,7 @@ class Settings(BaseSettings):
     )
     llm_ollama_url: str = Field(
         default="http://host.docker.internal:11434",
-        description="Ollama API URL (use host.docker.internal for external Ollama on host)",
+        description="Ollama API URL (use host.docker.internal for Windows/Mac, localhost for Linux)",
     )
     llm_timeout: float = Field(
         default=30.0,
@@ -145,7 +145,7 @@ class Settings(BaseSettings):
     )
     llm_metadata_ollama_url: str = Field(
         default="http://host.docker.internal:11434",
-        description="Ollama API URL for metadata extraction (use host.docker.internal for external Ollama on host)",
+        description="Ollama API URL for metadata extraction (use host.docker.internal for Windows/Mac, localhost for Linux)",
     )
     llm_metadata_timeout: float = Field(
         default=60.0,

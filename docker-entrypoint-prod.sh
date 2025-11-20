@@ -75,11 +75,11 @@ if [ "$USE_INTERNAL_OLLAMA" = "true" ]; then
         echo "   To enable, set ENABLE_LLM_METADATA_EXTRACTION=true in your .env file"
     fi
 else
-    echo "🌐 Using EXTERNAL Ollama (from host via host.docker.internal)"
-    echo "⏳ Checking connection to external Ollama..."
+    # Extract host from LLM_METADATA_OLLAMA_URL or use default
+    OLLAMA_HOST=$(echo ${LLM_METADATA_OLLAMA_URL:-http://localhost:11434} | sed 's|http://||' | sed 's|/.*||')
 
-    # Extract host from LLM_OLLAMA_URL or use default
-    OLLAMA_HOST=$(echo ${LLM_METADATA_OLLAMA_URL:-http://host.docker.internal:11434} | sed 's|http://||' | sed 's|/.*||')
+    echo "🌐 Using EXTERNAL Ollama at: http://$OLLAMA_HOST"
+    echo "⏳ Checking connection to external Ollama..."
 
     max_attempts=10
     attempt=0
