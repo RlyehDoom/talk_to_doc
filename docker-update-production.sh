@@ -81,8 +81,8 @@ EOF
 else
     echo -e "${GREEN}✓ Using .env.production for configuration${NC}"
 
-    # Create override with all environment variables from .env.production
-    # This ensures .env.production values override docker-compose.web.yml hardcoded values
+    # Create simple override - only image and extra_hosts
+    # All environment variables will be loaded via --env-file .env.production
     cat > docker-compose.override.yml << EOF
 version: '3.8'
 services:
@@ -91,54 +91,11 @@ services:
     build: null
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    environment:
-      # Transcription Service Selection
-      - TRANSCRIPTION_SERVICE=${TRANSCRIPTION_SERVICE:-deepgram}
-
-      # Whisper Configuration
-      - WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE:-small}
-      - WHISPER_DEVICE=${WHISPER_DEVICE:-cpu}
-      - WHISPER_LANGUAGE=${WHISPER_LANGUAGE:-es}
-      - ENABLE_GPU=${ENABLE_GPU:-false}
-
-      # Deepgram Configuration
-      - DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY}
-      - DEEPGRAM_LANGUAGE=${DEEPGRAM_LANGUAGE:-es}
-
-      # Ollama Configuration
-      - USE_INTERNAL_OLLAMA=${USE_INTERNAL_OLLAMA:-false}
-
-      # LLM Post-Processing (Ollama)
-      - ENABLE_LLM_POSTPROCESSING=${ENABLE_LLM_POSTPROCESSING:-false}
-      - LLM_MODEL=${LLM_MODEL:-llama3.2:1b}
-      - LLM_OLLAMA_URL=${LLM_OLLAMA_URL:-http://host.docker.internal:11434}
-      - LLM_TIMEOUT=${LLM_TIMEOUT:-30.0}
-
-      # LLM Metadata Extraction (CRITICAL - uses gemma3n:e2b from .env.production)
-      - ENABLE_LLM_METADATA_EXTRACTION=${ENABLE_LLM_METADATA_EXTRACTION:-true}
-      - LLM_METADATA_MODEL=${LLM_METADATA_MODEL:-gemma3n:e2b}
-      - LLM_METADATA_OLLAMA_URL=${LLM_METADATA_OLLAMA_URL:-http://host.docker.internal:11434}
-      - LLM_METADATA_TIMEOUT=${LLM_METADATA_TIMEOUT:-120.0}
-
-      # API Configuration
-      - API_HOST=${API_HOST:-0.0.0.0}
-      - API_PORT=${API_PORT:-8082}
-      - API_ENABLE_DOCS=${API_ENABLE_DOCS:-true}
-      - API_UPLOAD_DIR=${API_UPLOAD_DIR:-/app/data/uploads}
-      - API_MAX_UPLOAD_SIZE_MB=${API_MAX_UPLOAD_SIZE_MB:-100}
-      - API_CORS_ORIGINS=${API_CORS_ORIGINS}
-
-      # Logging
-      - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - LOG_FORMAT=${LOG_FORMAT:-json}
-
-      # Ollama Keep Alive
-      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:--1}
 EOF
 
     # Extract and show LLM_METADATA_MODEL from .env.production
     LLM_MODEL_VALUE=$(grep "^LLM_METADATA_MODEL=" .env.production | cut -d'=' -f2)
-    echo -e "${GREEN}✓ Production environment variables loaded (including LLM_METADATA_MODEL=${LLM_MODEL_VALUE})${NC}"
+    echo -e "${GREEN}✓ Production environment variables will be loaded from .env.production (including LLM_METADATA_MODEL=${LLM_MODEL_VALUE})${NC}"
 fi
 
 if [ -f ".env.production" ]; then
