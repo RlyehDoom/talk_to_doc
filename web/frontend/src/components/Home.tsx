@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { AudioUploader } from './AudioUploader';
 import { ProgressIndicator } from './ProgressIndicator';
+import { TranscriptionProgress } from './TranscriptionProgress';
 import { ErrorMessage } from './ErrorMessage';
 import { TranscriptionView } from './TranscriptionView';
 import { PatientForm } from './PatientForm';
@@ -248,10 +249,7 @@ export function Home() {
                 />
               )}
               {state.stage === ProcessingStageEnum.TRANSCRIBING && (
-                <ProgressIndicator
-                  stage="Transcribiendo audio"
-                  message="Procesando con Talk-to-Doc. Esto puede tomar varios minutos..."
-                />
+                <TranscriptionProgress />
               )}
             </div>
           )}
