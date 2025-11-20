@@ -33,7 +33,7 @@ echo -e "${GREEN}✓ Docker is running${NC}"
 echo ""
 
 # Stop existing container
-echo -e "${BLUE}[2/6] Stopping existing container...${NC}"
+echo -e "${BLUE}[2/5] Stopping existing container...${NC}"
 if docker ps -a | grep -q "$CONTAINER_NAME"; then
     docker compose -f docker-compose.web.yml down || docker stop "$CONTAINER_NAME" 2>/dev/null || true
     echo -e "${GREEN}✓ Container stopped${NC}"
@@ -42,17 +42,12 @@ else
 fi
 echo ""
 
-# Remove old image to force pull
-echo -e "${BLUE}[3/6] Removing old local image...${NC}"
-docker rmi "$FULL_IMAGE:latest" 2>/dev/null || echo -e "${YELLOW}No old image to remove${NC}"
-echo -e "${GREEN}✓ Old image removed${NC}"
-echo ""
-
-# Pull latest image from Docker Hub
-echo -e "${BLUE}[4/6] Pulling latest image from Docker Hub...${NC}"
+# Pull latest image from Docker Hub (reuses existing layers automatically)
+echo -e "${BLUE}[3/5] Pulling latest image from Docker Hub...${NC}"
 echo "Image: $FULL_IMAGE:latest"
+echo -e "${BLUE}Note: Docker will reuse cached layers and only download changes${NC}"
 if docker pull "$FULL_IMAGE:latest"; then
-    echo -e "${GREEN}✓ Latest image downloaded${NC}"
+    echo -e "${GREEN}✓ Latest image downloaded (cached layers reused)${NC}"
 else
     echo -e "${RED}ERROR: Failed to pull image!${NC}"
     echo "Make sure the image exists on Docker Hub:"
@@ -62,13 +57,13 @@ fi
 echo ""
 
 # Create necessary directories
-echo -e "${BLUE}[5/6] Preparing environment...${NC}"
+echo -e "${BLUE}[4/5] Preparing environment...${NC}"
 mkdir -p data/uploads logs
 echo -e "${GREEN}✓ Directories ready${NC}"
 echo ""
 
 # Start container with latest image
-echo -e "${BLUE}[6/6] Starting container with latest image...${NC}"
+echo -e "${BLUE}[5/5] Starting container with latest image...${NC}"
 
 # Check if .env.production exists and load it
 if [ ! -f ".env.production" ]; then
