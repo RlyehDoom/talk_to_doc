@@ -1,5 +1,9 @@
 #!/bin/bash
 # Script to build and publish Talk to Doc Web App to Docker Hub
+# Usage: bash docker-publish-web.sh [version-tag]
+#   Example: bash docker-publish-web.sh v1.0.0
+#   Example: bash docker-publish-web.sh latest
+#   Example: bash docker-publish-web.sh  (prompts for tag)
 
 set -e
 
@@ -22,10 +26,15 @@ echo "========================================"
 echo -e "${NC}"
 echo ""
 
-# Get version tag
-echo -e "${YELLOW}Enter version tag (or press Enter for 'latest'):${NC}"
-read -r VERSION_TAG
-VERSION_TAG="${VERSION_TAG:-latest}"
+# Get version tag from command line or prompt
+if [ -n "$1" ]; then
+    VERSION_TAG="$1"
+    echo -e "${GREEN}Using version tag from argument: $VERSION_TAG${NC}"
+else
+    echo -e "${YELLOW}Enter version tag (or press Enter for 'latest'):${NC}"
+    read -r VERSION_TAG
+    VERSION_TAG="${VERSION_TAG:-latest}"
+fi
 
 echo ""
 echo -e "${BLUE}Configuration:${NC}"
@@ -33,6 +42,21 @@ echo "  Docker Hub user: $DOCKER_USERNAME"
 echo "  Image name:      $IMAGE_NAME"
 echo "  Full image:      $FULL_IMAGE:$VERSION_TAG"
 echo ""
+
+# Ask if also want to tag as latest (only if not already latest)
+TAG_LATEST=false
+if [ "$VERSION_TAG" != "latest" ]; then
+    echo -e "${YELLOW}Also tag and push as 'latest'? (y/N):${NC}"
+    read -p "> " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        TAG_LATEST=true
+        echo -e "${GREEN}✓ Will also tag as: $FULL_IMAGE:latest${NC}"
+    else
+        echo -e "${BLUE}ℹ  Will only tag as: $FULL_IMAGE:$VERSION_TAG${NC}"
+    fi
+    echo ""
+fi
 
 # Confirm
 read -p "Continue? (y/N): " -n 1 -r
@@ -53,23 +77,28 @@ echo ""
 
 # Build the image
 echo -e "${BLUE}[2/6] Building production image...${NC}"
+echo "Building with tag: $FULL_IMAGE:$VERSION_TAG"
 echo "This may take several minutes..."
 if docker build -f Dockerfile.web -t "$FULL_IMAGE:$VERSION_TAG" --target production .; then
     echo -e "${GREEN}✓ Build successful${NC}"
+
+    # Show image size
+    IMAGE_SIZE=$(docker images "$FULL_IMAGE:$VERSION_TAG" --format "{{.Size}}")
+    echo -e "${GREEN}✓ Image size: $IMAGE_SIZE${NC}"
 else
     echo -e "${RED}ERROR: Build failed!${NC}"
     exit 1
 fi
 echo ""
 
-# Tag as latest if version tag was specified
-if [ "$VERSION_TAG" != "latest" ]; then
+# Tag as latest if requested
+if [ "$TAG_LATEST" = "true" ]; then
     echo -e "${BLUE}[3/6] Tagging as latest...${NC}"
     docker tag "$FULL_IMAGE:$VERSION_TAG" "$FULL_IMAGE:latest"
     echo -e "${GREEN}✓ Tagged as latest${NC}"
     echo ""
 else
-    echo -e "${BLUE}[3/6] Skipping additional tag (already latest)${NC}"
+    echo -e "${BLUE}[3/6] Skipping 'latest' tag${NC}"
     echo ""
 fi
 
@@ -94,8 +123,8 @@ else
 fi
 echo ""
 
-# Push latest tag if version tag was specified
-if [ "$VERSION_TAG" != "latest" ]; then
+# Push latest tag if requested
+if [ "$TAG_LATEST" = "true" ]; then
     echo -e "${BLUE}[6/6] Pushing $FULL_IMAGE:latest...${NC}"
     if docker push "$FULL_IMAGE:latest"; then
         echo -e "${GREEN}✓ Push successful${NC}"
@@ -105,7 +134,7 @@ if [ "$VERSION_TAG" != "latest" ]; then
     fi
     echo ""
 else
-    echo -e "${BLUE}[6/6] Skipping latest push (already pushed)${NC}"
+    echo -e "${BLUE}[6/6] Skipping 'latest' push${NC}"
     echo ""
 fi
 
@@ -117,7 +146,7 @@ echo "========================================${NC}"
 echo ""
 echo "📦 Published images:"
 echo "   $FULL_IMAGE:$VERSION_TAG"
-if [ "$VERSION_TAG" != "latest" ]; then
+if [ "$TAG_LATEST" = "true" ]; then
     echo "   $FULL_IMAGE:latest"
 fi
 echo ""
@@ -125,8 +154,15 @@ echo "🌐 Docker Hub URL:"
 echo "   https://hub.docker.com/r/$DOCKER_USERNAME/$IMAGE_NAME"
 echo ""
 echo -e "${BLUE}Update production server:${NC}"
-echo "  bash docker-update-production.sh"
+echo "  bash docker-update-production.sh $VERSION_TAG"
+if [ "$TAG_LATEST" = "true" ]; then
+    echo "  # or use latest:"
+    echo "  bash docker-update-production.sh latest"
+fi
 echo ""
 echo -e "${BLUE}Or manually:${NC}"
-echo "  docker pull $FULL_IMAGE:latest"
+echo "  docker pull $FULL_IMAGE:$VERSION_TAG"
+if [ "$TAG_LATEST" = "true" ]; then
+    echo "  docker pull $FULL_IMAGE:latest"
+fi
 echo ""

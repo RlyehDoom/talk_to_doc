@@ -1,5 +1,9 @@
 #!/bin/bash
-# Fast production update script - Always pulls and runs latest image from Docker Hub
+# Fast production update script - Pulls and runs image from Docker Hub
+# Usage: bash docker-update-production.sh [version-tag]
+#   Example: bash docker-update-production.sh v1.0.0
+#   Example: bash docker-update-production.sh latest
+#   Example: bash docker-update-production.sh  (defaults to latest)
 
 set -e
 
@@ -16,11 +20,16 @@ IMAGE_NAME="talk-to-doc-web"
 FULL_IMAGE="$DOCKER_USERNAME/$IMAGE_NAME"
 CONTAINER_NAME="talk-to-doc-web"
 
+# Get version tag from command line or use default
+VERSION_TAG="${1:-latest}"
+
 echo -e "${BLUE}"
 echo "========================================"
 echo "  Talk to Doc - Production Update"
 echo "========================================"
 echo -e "${NC}"
+echo ""
+echo -e "${BLUE}Target image: $FULL_IMAGE:$VERSION_TAG${NC}"
 echo ""
 
 # Check if Docker is running
@@ -42,12 +51,17 @@ else
 fi
 echo ""
 
-# Pull latest image from Docker Hub (reuses existing layers automatically)
-echo -e "${BLUE}[3/5] Pulling latest image from Docker Hub...${NC}"
-echo "Image: $FULL_IMAGE:latest"
+# Pull image from Docker Hub (reuses existing layers automatically)
+echo -e "${BLUE}[3/5] Pulling image from Docker Hub...${NC}"
+echo "Image: $FULL_IMAGE:$VERSION_TAG"
 echo -e "${BLUE}Note: Docker will reuse cached layers and only download changes${NC}"
-if docker pull "$FULL_IMAGE:latest"; then
-    echo -e "${GREEN}✓ Latest image downloaded (cached layers reused)${NC}"
+if docker pull "$FULL_IMAGE:$VERSION_TAG"; then
+    echo -e "${GREEN}✓ Image downloaded (cached layers reused)${NC}"
+
+    # Show image info
+    IMAGE_SIZE=$(docker images "$FULL_IMAGE:$VERSION_TAG" --format "{{.Size}}")
+    IMAGE_ID=$(docker images "$FULL_IMAGE:$VERSION_TAG" --format "{{.ID}}")
+    echo -e "${GREEN}✓ Image size: $IMAGE_SIZE (ID: ${IMAGE_ID:0:12})${NC}"
 else
     echo -e "${RED}ERROR: Failed to pull image!${NC}"
     echo "Make sure the image exists on Docker Hub:"
@@ -62,8 +76,8 @@ mkdir -p data/uploads logs
 echo -e "${GREEN}✓ Directories ready${NC}"
 echo ""
 
-# Start container with latest image
-echo -e "${BLUE}[5/5] Starting container with latest image...${NC}"
+# Start container with pulled image
+echo -e "${BLUE}[5/5] Starting container with image...${NC}"
 
 # Check if .env.production exists and load it
 if [ ! -f ".env.production" ]; then
@@ -73,7 +87,7 @@ if [ ! -f ".env.production" ]; then
 version: '3.8'
 services:
   web-app:
-    image: $FULL_IMAGE:latest
+    image: $FULL_IMAGE:$VERSION_TAG
     build: null
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -87,15 +101,18 @@ else
 version: '3.8'
 services:
   web-app:
-    image: $FULL_IMAGE:latest
+    image: $FULL_IMAGE:$VERSION_TAG
     build: null
     extra_hosts:
       - "host.docker.internal:host-gateway"
 EOF
 
-    # Extract and show LLM_METADATA_MODEL from .env.production
-    LLM_MODEL_VALUE=$(grep "^LLM_METADATA_MODEL=" .env.production | cut -d'=' -f2)
-    echo -e "${GREEN}✓ Production environment variables will be loaded from .env.production (including LLM_METADATA_MODEL=${LLM_MODEL_VALUE})${NC}"
+    # Extract and show important values from .env.production
+    TRANSCRIPTION_SERVICE=$(grep "^TRANSCRIPTION_SERVICE=" .env.production 2>/dev/null | cut -d'=' -f2 || echo "not set")
+    LLM_METADATA_ENABLED=$(grep "^ENABLE_LLM_METADATA_EXTRACTION=" .env.production 2>/dev/null | cut -d'=' -f2 || echo "not set")
+    echo -e "${GREEN}✓ Production environment variables loaded:${NC}"
+    echo "   TRANSCRIPTION_SERVICE: $TRANSCRIPTION_SERVICE"
+    echo "   ENABLE_LLM_METADATA_EXTRACTION: $LLM_METADATA_ENABLED"
 fi
 
 if [ -f ".env.production" ]; then
@@ -126,7 +143,7 @@ echo -e "${GREEN}========================================"
 echo "  Update Complete!"
 echo "========================================${NC}"
 echo ""
-echo "🎉 Production server updated to latest version"
+echo "🎉 Production server updated to: $FULL_IMAGE:$VERSION_TAG"
 echo ""
 echo "📍 Application running at: http://localhost:8082"
 echo "📊 API Documentation:      http://localhost:8082/docs"

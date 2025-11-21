@@ -31,16 +31,14 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Install system dependencies (including curl for Ollama installation)
+# Install system dependencies
+# NOTE: ffmpeg kept for Deepgram audio processing if needed locally
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     git \
     curl \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-
-# Install Ollama
-RUN curl -fsSL https://ollama.com/install.sh | sh
 
 # Create app directory
 WORKDIR /app
@@ -54,13 +52,11 @@ FROM base as python-dependencies
 COPY pyproject.toml README.md ./
 COPY web/requirements.txt ./web/
 
-# Install CPU-only PyTorch first (much faster than CUDA version)
-# This installs ~500MB instead of ~2GB and speeds up builds significantly
-RUN pip install --upgrade pip setuptools wheel && \
-    pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-
 # Install Python dependencies (core + web)
-RUN pip install -e . && \
+# NOTE: PyTorch/torchaudio removed - assuming Whisper is external if needed
+# Using Deepgram for cloud transcription, Ollama external for LLM processing
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install -e . && \
     pip install -r web/requirements.txt
 
 # ============================================================================
@@ -83,7 +79,7 @@ COPY pyproject.toml README.md ./
 COPY --from=frontend-builder /frontend/dist /app/web/frontend/dist
 
 # Create necessary directories
-RUN mkdir -p /app/data /app/data/uploads /app/logs /app/cache /root/.ollama
+RUN mkdir -p /app/data /app/data/uploads /app/logs /app/cache
 
 # Copy production entrypoint script
 COPY docker-entrypoint-prod.sh /app/
@@ -92,14 +88,14 @@ RUN chmod +x /app/docker-entrypoint-prod.sh
 # Set permissions
 RUN chmod -R 755 /app
 
-# Health check for web API (increased start period for Ollama initialization)
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+# Health check for web API
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8082/api/health').read()" || exit 1
 
-# Expose web application port and Ollama port
-EXPOSE 8082 11434
+# Expose web application port
+EXPOSE 8082
 
-# Default command - run entrypoint script that starts Ollama + API
+# Default command - run entrypoint script that starts API
 CMD ["/app/docker-entrypoint-prod.sh"]
 
 # ============================================================================

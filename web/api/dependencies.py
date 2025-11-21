@@ -26,8 +26,16 @@ from src.infrastructure.repositories.in_memory_report_repository import (
 from src.infrastructure.repositories.in_memory_transcription_repository import (
     InMemoryTranscriptionRepository,
 )
-from src.infrastructure.transcription.whisper_service import WhisperTranscriptionService
 from src.infrastructure.transcription.deepgram_service import DeepgramTranscriptionService
+
+# Optional Whisper import (only if dependencies are installed)
+try:
+    from src.infrastructure.transcription.whisper_service import WhisperTranscriptionService
+    WHISPER_AVAILABLE = True
+except ImportError as e:
+    WhisperTranscriptionService = None
+    WHISPER_AVAILABLE = False
+    _whisper_import_error = str(e)
 
 logger = structlog.get_logger()
 
@@ -70,7 +78,20 @@ async def get_whisper_service() -> WhisperTranscriptionService:
 
     Returns:
         Singleton instance of Whisper service
+
+    Raises:
+        RuntimeError: If Whisper dependencies are not installed
     """
+    if not WHISPER_AVAILABLE:
+        error_msg = (
+            "Whisper transcription service is not available. "
+            "The required dependencies (torch, torchaudio, openai-whisper) are not installed. "
+            f"Import error: {_whisper_import_error}. "
+            "To use Whisper, install with: pip install -e '.[whisper]' or use TRANSCRIPTION_SERVICE=deepgram"
+        )
+        logger.error(error_msg)
+        raise RuntimeError(error_msg)
+
     global _whisper_service
     if _whisper_service is None:
         _whisper_service = WhisperTranscriptionService(
@@ -109,6 +130,9 @@ async def get_transcription_service() -> AudioTranscriptionService:
 
     Returns:
         Audio transcription service instance (Whisper or Deepgram)
+
+    Raises:
+        RuntimeError: If requested service is not available
     """
     service_type = settings.transcription_service.lower()
 
@@ -116,13 +140,19 @@ async def get_transcription_service() -> AudioTranscriptionService:
         logger.info("Using Deepgram transcription service")
         return await get_deepgram_service()
     elif service_type == "whisper":
+        if not WHISPER_AVAILABLE:
+            logger.warning(
+                "Whisper service requested but not available, falling back to Deepgram. "
+                "To use Whisper, install dependencies with: pip install -e '.[whisper]'"
+            )
+            return await get_deepgram_service()
         logger.info("Using Whisper transcription service")
         return await get_whisper_service()
     else:
         logger.warning(
-            f"Unknown transcription service '{service_type}', defaulting to Whisper"
+            f"Unknown transcription service '{service_type}', defaulting to Deepgram"
         )
-        return await get_whisper_service()
+        return await get_deepgram_service()
 
 
 async def get_report_generation_service() -> ReportGenerationService:
@@ -325,3 +355,12 @@ def initialize_logging() -> None:
         log_level=settings.log_level,
         log_format=settings.log_format,
     )
+
+    # Log transcription service availability
+    if WHISPER_AVAILABLE:
+        logger.info("Whisper transcription service is available")
+    else:
+        logger.warning(
+            "Whisper transcription service is NOT available - only Deepgram can be used. "
+            "To enable Whisper, install dependencies with: pip install -e '.[whisper]'"
+        )

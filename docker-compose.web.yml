@@ -28,10 +28,7 @@ services:
       - DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY}
       - DEEPGRAM_LANGUAGE=${DEEPGRAM_LANGUAGE:-es}
 
-      # Ollama Configuration
-      - USE_INTERNAL_OLLAMA=${USE_INTERNAL_OLLAMA:-false}
-
-      # LLM Post-Processing (Ollama)
+      # LLM Post-Processing (External Ollama)
       - ENABLE_LLM_POSTPROCESSING=${ENABLE_LLM_POSTPROCESSING:-false}
       - LLM_MODEL=${LLM_MODEL:-llama3.2:1b}
       - LLM_OLLAMA_URL=${LLM_OLLAMA_URL:-http://localhost:11434}
@@ -61,16 +58,13 @@ services:
       - LOG_FORMAT=${LOG_FORMAT:-json}
     ports:
       - "8082:8082"
-      # - "11434:11434"  # Uncomment to expose Ollama API
     volumes:
       # Mount data directory for persistence
       - ./data:/app/data
       # Mount logs directory
       - ./logs:/app/logs
-      # Mount cache directory for Whisper models
+      # Mount cache directory (currently unused, kept for future use)
       - whisper-cache:/app/cache
-      # Mount Ollama models directory for persistence
-      - ollama-models:/root/.ollama
       # Optional: mount custom templates
       - ./templates:/app/templates
     networks:
@@ -136,10 +130,7 @@ services:
       - DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY}
       - DEEPGRAM_LANGUAGE=es
 
-      # Ollama Configuration
-      - USE_INTERNAL_OLLAMA=false  # Set to true to use Ollama inside container, false to use host Ollama
-
-      # LLM Post-Processing (Ollama) - Disabled for Deepgram (already high quality)
+      # LLM Post-Processing (External Ollama) - Disabled for Deepgram (already high quality)
       - ENABLE_LLM_POSTPROCESSING=false
       - LLM_MODEL=llama3.2:1b
       - LLM_OLLAMA_URL=http://host.docker.internal:11434  # External Ollama on host (Windows/Mac dev)
@@ -169,13 +160,9 @@ services:
 
       # Development
       - PYTHONPATH=/app
-
-      # Ollama Configuration - Keep model in memory permanently
-      - OLLAMA_KEEP_ALIVE=-1
     ports:
       - "8082:8082"  # Backend API
       - "3001:3000"  # Vite dev server
-      # - "11434:11434"  # Ollama API (commented to avoid port conflicts - Ollama works internally)
     volumes:
       # Mount source code for hot reload
       - ./src:/app/src
@@ -186,8 +173,6 @@ services:
       - ./data:/app/data
       - ./logs:/app/logs
       - whisper-cache:/app/cache
-      # Ollama models directory
-      - ollama-models:/root/.ollama
       # Node modules
       - web-frontend-node-modules:/app/web/frontend/node_modules
     networks:
@@ -228,7 +213,5 @@ networks:
 volumes:
   whisper-cache:
     name: talk-to-doc-whisper-cache
-  ollama-models:
-    name: talk-to-doc-ollama-models
   web-frontend-node-modules:
     name: talk-to-doc-frontend-node-modules

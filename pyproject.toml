@@ -11,20 +11,25 @@ license = {text = "MIT"}
 
 dependencies = [
     "mcp>=1.0.0",
-    "openai-whisper>=20231117",
     "python-docx>=1.1.0",
     "pydantic>=2.5.0",
     "pydantic-settings>=2.1.0",
     "structlog>=24.1.0",
     "python-dotenv>=1.0.0",
-    "torch>=2.1.0",
-    "torchaudio>=2.1.0",
     "numpy>=1.24.0",
     "httpx>=0.25.0",
     "deepgram-sdk>=3.0.0",
 ]
 
 [project.optional-dependencies]
+# Whisper dependencies (optional, for local transcription)
+# Install with: pip install -e ".[whisper]"
+whisper = [
+    "openai-whisper>=20231117",
+    "torch>=2.1.0",
+    "torchaudio>=2.1.0",
+]
+
 dev = [
     "pytest>=7.4.0",
     "pytest-asyncio>=0.21.0",
